@@ -1,0 +1,21 @@
+{
+  "updated": "2026-12-20",
+  "billboard": {
+    "chart": "Billboard Hot 100",
+    "week": "Week of December 19, 2026",
+    "url": "https://www.billboard.com/charts/hot-100/",
+    "top5": [
+      { "rank": 1, "title": "All I Want For Christmas Is You", "artist": "Mariah Carey" },
+      { "rank": 2, "title": "Last Christmas", "artist": "Wham!" },
+      { "rank": 3, "title": "Jingle Bell Rock", "artist": "Bobby Helms" },
+      { "rank": 4, "title": "Rockin' Around The Christmas Tree", "artist": "Brenda Lee" },
+      { "rank": 5, "title": "It's The Most Wonderful Time Of The Year", "artist": "Andy Williams" }
+    ]
+  },
+  "mbw": {
+    "headline": "Google launches Lyria 4: An AI music model ‘built to work like a collaborator in the studio’",
+    "url": "https://www.musicbusinessworldwide.com/google-launches-lyria-4-an-ai-music-model-built-to-work-like-a-collaborator-in-the-studio/",
+    "date": "December 15, 2026",
+    "site": "https://www.musicbusinessworldwide.com/"
+  }
+}

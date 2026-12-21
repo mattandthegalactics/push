@@ -140,3 +140,59 @@ tbody tr:hover{background:rgba(139,92,246,.06)}
 .m-list{display:none;margin-top:12px;font-size:.85rem;color:#c9c8dc}
 .m-list div{padding:6px 0;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* neon player */
+.player{border:1px solid rgba(0,240,255,.75);
+  box-shadow:0 0 0 1px rgba(255,43,214,.35),0 0 14px rgba(0,240,255,.45),0 0 28px rgba(255,43,214,.28),inset 0 0 18px rgba(0,240,255,.10),inset 0 0 30px rgba(255,43,214,.08);
+  background:linear-gradient(135deg,rgba(0,240,255,.06),var(--card2) 45%,rgba(255,43,214,.07))}
+.player audio{border-radius:999px;box-shadow:0 0 0 1px rgba(255,43,214,.45),0 0 10px rgba(0,240,255,.35)}
+.player .thumb{box-shadow:0 0 0 2px #00f0ff,0 0 14px rgba(0,240,255,.55),0 0 22px rgba(255,43,214,.45)}
+
+/* radio contact column */
+.contact-cell{min-width:230px;font-size:.86rem}
+.c-line{display:block;line-height:1.5;overflow-wrap:anywhere}
+.contact-cell a,.reg-links a,.reg-contact a,.ext-link{color:#8aeaff;text-decoration:none;border-bottom:1px solid rgba(138,234,255,.35)}
+.contact-cell a:hover,.reg-links a:hover,.reg-contact a:hover,.ext-link:hover{color:#fff;border-bottom-color:#fff}
+.c-note{color:var(--muted);font-size:.82rem}
+#radio table{min-width:900px}
+
+/* live cards */
+.ext-link{font-weight:600;font-size:.88rem;white-space:nowrap;align-self:center}
+.top5{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.top5 li{display:grid;grid-template-columns:44px minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.top5 .rank{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--crimson),var(--violet));box-shadow:0 4px 14px rgba(255,45,85,.3)}
+.top5 li:first-child .rank{background:linear-gradient(135deg,#ffd166,#ff2d55)}
+.top5 .song{font-weight:700;overflow-wrap:anywhere}
+.top5 .artist{color:var(--muted);overflow-wrap:anywhere}
+.fineprint{margin:12px 0 0;color:var(--muted);font-size:.8rem}
+.headline{display:block;margin-top:4px;padding:16px 18px;border-radius:14px;background:var(--card2);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:1.15rem;font-weight:700;line-height:1.4;transition:.2s}
+.headline:hover,.headline:focus-visible{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+
+/* registration hub */
+.lum-feature{position:relative;background:linear-gradient(135deg,rgba(255,45,85,.10),rgba(139,92,246,.12),rgba(34,211,238,.10));border:1px solid rgba(139,92,246,.45);border-radius:16px;padding:18px;margin-bottom:18px}
+.lum-feature h3{font-size:1.15rem;margin-top:6px}
+.lum-feature p{margin:6px 0 10px;color:#c9c8dc}
+.lum-badge{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8aeaff;border:1px solid rgba(34,211,238,.45);border-radius:999px;padding:3px 10px}
+.pro-box{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.pro-detail{font-size:.9rem;min-width:0}
+.reg-links,.reg-contact{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:.86rem}
+.reg-head{align-items:center;margin-top:6px}
+.reg-title{font-weight:700}
+.reg-desc{color:#b9b8d0;font-size:.9rem}
+.reg-list label{align-items:flex-start}
+#registrations .bar{margin-bottom:4px}
+
+@media (max-width:700px){
+  #radio .table-wrap{overflow:visible;border:0}
+  #radio table{min-width:0;display:block}
+  #radio thead{display:none}
+  #radio tbody,#radio tr,#radio td{display:block}
+  #radio tr{background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;padding:6px 4px}
+  #radio td{border-top:0;padding:6px 12px}
+  #radio td::before{content:attr(data-label);display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .contact-cell{min-width:0}
+  .pro-box{grid-template-columns:1fr}
+  .top5 li{grid-template-columns:40px 1fr;gap:4px 10px}
+  .top5 .artist{grid-column:2}
+  .headline{font-size:1.02rem}
+}

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#09090f">
 <meta property="og:title" content="Push — Billboard &amp; Release Promotion Tracker">
 <meta property="og:description" content="PUSH PROFESSIONAL · By MagicTours · THEALIENZ">
-<meta property="og:image" content="assets/push-thealienz-logo.jpg">
+<meta property="og:image" content="assets/push-thealienz-logo.jpg?v=2">
 <link rel="icon" href="assets/gemini-player-thumb.jpg">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -16,7 +16,7 @@
 <main class="wrap">
 
   <header class="hero">
-    <img src="assets/push-thealienz-logo.jpg" width="1280" height="720" alt="PUSH — PUSH PROFESSIONAL banner for THEALIENZ, AQ8, Gemini and Xenon with a By MagicTours logo mark in the bottom-right corner">
+    <img src="assets/push-thealienz-logo.jpg?v=2" width="1280" height="720" alt="PUSH — PUSH PROFESSIONAL banner for THEALIENZ, AQ8, Gemini and Xenon with a By MagicTours logo mark in the bottom-right corner">
   </header>
 
   <section class="card" id="now-playing" aria-labelledby="np-h">
@@ -37,7 +37,7 @@
   </section>
 
   <section class="card" id="visuals" aria-labelledby="vis-h">
-    <h2 id="vis-h">THEALIENZ Visual Energy</h2>
+    <h2 id="vis-h">The Artist: Gemini — Visual Energy</h2>
     <p class="caption">The look and feel of the launch: Gemini of THEALIENZ, built to keep every artist pushing their song fired up.</p>
     <figure class="wide">
       <img src="assets/gemini-guitar-hero.jpg" width="1280" height="720" alt="Gemini holding a red Ibanez electric guitar on a crimson and violet concert stage under spotlights">
@@ -66,8 +66,10 @@
     <div class="controls">
       <label class="field"><span>Lead single</span>
         <select id="single">
+          <option value="Sally — Gemini (Current Push · In Progress)" selected>Sally — Gemini (Current Push · In Progress)</option>
+          <option value="Just Can Taste the Rain — Gemini (Next Up)">Just Can Taste the Rain — Gemini (Next Up)</option>
           <option value="Summer Is Over — Gemini">Summer Is Over — Gemini</option>
-          <option value="Ghost Friend — AQ8, Eva D" selected>Ghost Friend — AQ8, Eva D</option>
+          <option value="Ghost Friend — AQ8, Eva D">Ghost Friend — AQ8, Eva D</option>
           <option value="Roller Blade (Dark Wave)">Roller Blade (Dark Wave)</option>
           <option value="Luna">Luna</option>
           <option value="Starseed">Starseed</option>
@@ -149,23 +151,86 @@
     <button type="button" class="ghost" id="reset-checklist">Reset checklist</button>
   </section>
 
+  <section class="card live-card" id="billboard" aria-labelledby="bb-h">
+    <div class="card-head">
+      <div>
+        <h2 id="bb-h">Billboard Hot 100 — Current Top 5</h2>
+        <p class="caption"><span id="bb-week">Week of December 19, 2026</span></p>
+      </div>
+      <a class="ext-link" href="https://www.billboard.com/charts/hot-100/" target="_blank" rel="noopener">Full Hot 100 on Billboard ↗</a>
+    </div>
+    <ol class="top5" id="bb-top5">
+      <li><span class="rank">1</span><span class="song">All I Want For Christmas Is You</span><span class="artist">Mariah Carey</span></li>
+      <li><span class="rank">2</span><span class="song">Last Christmas</span><span class="artist">Wham!</span></li>
+      <li><span class="rank">3</span><span class="song">Jingle Bell Rock</span><span class="artist">Bobby Helms</span></li>
+      <li><span class="rank">4</span><span class="song">Rockin' Around The Christmas Tree</span><span class="artist">Brenda Lee</span></li>
+      <li><span class="rank">5</span><span class="song">It's The Most Wonderful Time Of The Year</span><span class="artist">Andy Williams</span></li>
+    </ol>
+    <p class="fineprint">Source: billboard.com — ranked by streaming, radio airplay and sales data tracked by Luminate.</p>
+  </section>
+
+  <section class="card live-card" id="mbw" aria-labelledby="mbw-h">
+    <div class="card-head">
+      <div>
+        <h2 id="mbw-h">Music Business Worldwide — Top Headline</h2>
+        <p class="caption">Published <span id="mbw-date">December 15, 2026</span></p>
+      </div>
+      <a class="ext-link" href="https://www.musicbusinessworldwide.com/" target="_blank" rel="noopener">musicbusinessworldwide.com ↗</a>
+    </div>
+    <a class="headline" id="mbw-link" href="https://www.musicbusinessworldwide.com/google-launches-lyria-4-an-ai-music-model-built-to-work-like-a-collaborator-in-the-studio/" target="_blank" rel="noopener"><span id="mbw-headline">Google launches Lyria 4: An AI music model ‘built to work like a collaborator in the studio’</span> <span aria-hidden="true">↗</span></a>
+  </section>
+
   <section class="card" id="radio" aria-labelledby="radio-h">
     <h2 id="radio-h">College &amp; Indie Radio Promo Roster</h2>
-    <p class="caption">Benchmark firms comparable to Planetary Group. Avoid anyone guaranteeing spins or chart spots (payola is illegal).</p>
+    <p class="caption">Benchmark firms comparable to Planetary Group. Contact details are taken from each firm's official website. Avoid anyone guaranteeing spins or chart spots (payola is illegal).</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Firm</th><th>Location</th><th>Formats</th><th>Pricing / Notes</th></tr></thead>
+        <thead><tr><th>Firm</th><th>Location</th><th>Formats</th><th>Pricing / Notes</th><th>Contact</th></tr></thead>
         <tbody>
-          <tr><td data-label="Firm"><strong>Planetary Group</strong></td><td data-label="Location">Los Angeles, CA</td><td data-label="Formats">College (NACC) &amp; specialty</td><td data-label="Pricing / Notes">Quote-only (~$300/wk college cited in 2024 interview)</td></tr>
-          <tr><td data-label="Firm"><strong>Loggins Promotion</strong></td><td data-label="Location">Harbor City, LA</td><td data-label="Formats">Commercial &amp; college</td><td data-label="Pricing / Notes">Quote-only (indie discounts, free review)</td></tr>
-          <tr><td data-label="Firm"><strong>Pirate!</strong></td><td data-label="Location">New York &amp; Boston</td><td data-label="Formats">College, non-comm, alt specialty</td><td data-label="Pricing / Notes">Quote-only</td></tr>
-          <tr><td data-label="Firm"><strong>Terrorbird Media</strong></td><td data-label="Location">NY, LA, Chicago, London</td><td data-label="Formats">College, non-comm, AAA, specialty</td><td data-label="Pricing / Notes">Quote-only</td></tr>
-          <tr><td data-label="Firm"><strong>The Frontside Group</strong></td><td data-label="Location">New York &amp; Vancouver</td><td data-label="Formats">College radio</td><td data-label="Pricing / Notes">Reported $500 / 4 wks (confirm directly)</td></tr>
-          <tr><td data-label="Firm"><strong>Twin Vision</strong></td><td data-label="Location">US-wide</td><td data-label="Formats">College, AAA, Americana</td><td data-label="Pricing / Notes">Reported ~$200/wk single, 4-wk min (confirm)</td></tr>
-          <tr><td data-label="Firm"><strong>Powderfinger Promotions</strong></td><td data-label="Location">US-wide</td><td data-label="Formats">College (~400 contacts)</td><td data-label="Pricing / Notes">Quote-only (4-wk min, digital singles)</td></tr>
+          <tr><td data-label="Firm"><strong>Planetary Group</strong></td><td data-label="Location">Los Angeles, CA</td><td data-label="Formats">College (NACC) &amp; specialty</td><td data-label="Pricing / Notes">Quote-only (~$300/wk college cited in 2024 interview)</td><td data-label="Contact" class="contact-cell"><span class="c-line"><a href="tel:+13239525050">(323) 952-5050</a></span><span class="c-line"><span class="c-note">No public email — use contact form</span></span><span class="c-line"><a href="https://www.planetarygroup.com/contact/" target="_blank" rel="noopener">Contact page ↗</a></span></td></tr>
+          <tr><td data-label="Firm"><strong>Loggins Promotion</strong></td><td data-label="Location">Harbor City, LA</td><td data-label="Formats">Commercial &amp; college</td><td data-label="Pricing / Notes">Quote-only (indie discounts, free review)</td><td data-label="Contact" class="contact-cell"><span class="c-line"><a href="tel:+13103252800">(310)325-2800</a></span><span class="c-line"><span class="c-note">No public email — use contact form</span></span><span class="c-line"><a href="https://logginspromotion.com/contact/" target="_blank" rel="noopener">Contact page ↗</a></span></td></tr>
+          <tr><td data-label="Firm"><strong>Pirate!</strong></td><td data-label="Location">New York &amp; Boston</td><td data-label="Formats">College, non-comm, alt specialty</td><td data-label="Pricing / Notes">Quote-only</td><td data-label="Contact" class="contact-cell"><span class="c-line">Boston · Steve Theo · <a href="tel:+16172568709">617.256.8709</a> · <a href="mailto:steve@piratepirate.com">steve@piratepirate.com</a></span><span class="c-line">Boston · Dom Paolo · <a href="tel:+17817791114">781.779.1114</a> · <a href="mailto:dom@piratepirate.com">dom@piratepirate.com</a></span><span class="c-line">NYC · Douglas Blake · <a href="tel:+16175718043">617.571.8043</a> · <a href="mailto:doug@piratepirate.com">doug@piratepirate.com</a></span><span class="c-line"><a href="https://piratepirate.com/contact/" target="_blank" rel="noopener">Contact page ↗</a></span></td></tr>
+          <tr><td data-label="Firm"><strong>Terrorbird Media</strong></td><td data-label="Location">NY, LA, Chicago, London</td><td data-label="Formats">College, non-comm, AAA, specialty</td><td data-label="Pricing / Notes">Quote-only</td><td data-label="Contact" class="contact-cell"><span class="c-line"><a href="mailto:contact@terrorbird.com">contact@terrorbird.com</a></span><span class="c-line"><span class="c-note">No public phone listed</span></span><span class="c-line"><a href="https://terrorbird.com/" target="_blank" rel="noopener">Website ↗</a></span></td></tr>
+          <tr><td data-label="Firm"><strong>The Frontside Group</strong></td><td data-label="Location">New York &amp; Vancouver</td><td data-label="Formats">College radio</td><td data-label="Pricing / Notes">Reported $500 / 4 wks (confirm directly)</td><td data-label="Contact" class="contact-cell"><span class="c-line">New York · <a href="tel:+12128690835">(212) 869-0835</a></span><span class="c-line">Vancouver · <a href="tel:+16046482782">(604) 648-2782</a></span><span class="c-line">Toronto · <a href="tel:+16478478155">(647) 847-8155</a></span><span class="c-line">Submissions · <a href="mailto:submit@frontsidegroup.com">submit@frontsidegroup.com</a></span><span class="c-line"><a href="https://frontsidegroup.com/contact/" target="_blank" rel="noopener">Contact page ↗</a></span></td></tr>
+          <tr><td data-label="Firm"><strong>Twin Vision</strong></td><td data-label="Location">US-wide</td><td data-label="Formats">College, AAA, Americana</td><td data-label="Pricing / Notes">Reported ~$200/wk single, 4-wk min (confirm)</td><td data-label="Contact" class="contact-cell"><span class="c-line"><a href="mailto:contact@twinvision.net">contact@twinvision.net</a></span><span class="c-line"><span class="c-note">No public phone listed</span></span><span class="c-line"><a href="https://www.twinvision.net/" target="_blank" rel="noopener">Website ↗</a></span></td></tr>
+          <tr><td data-label="Firm"><strong>Powderfinger Promotions</strong></td><td data-label="Location">US-wide</td><td data-label="Formats">College (~400 contacts)</td><td data-label="Pricing / Notes">Quote-only (4-wk min, digital singles)</td><td data-label="Contact" class="contact-cell"><span class="c-line"><a href="tel:+18003561155">800.356.1155</a></span><span class="c-line">Radio · <a href="mailto:radio@powderfingerpromo.com">radio@powderfingerpromo.com</a></span><span class="c-line">General · <a href="mailto:info@powderfingerpromo.com">info@powderfingerpromo.com</a></span><span class="c-line"><a href="https://powderfingerpromo.com/contact/" target="_blank" rel="noopener">Contact page ↗</a></span></td></tr>
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="card" id="registrations" aria-labelledby="reg-h">
+    <h2 id="reg-h">Chart &amp; Rights Registration Hub (Luminate, BMI/ASCAP &amp; Essential Registrations)</h2>
+    <p class="caption">Active act: <strong id="reg-act">Gemini (of THEALIENZ)</strong> · Lead single: <strong id="reg-single">Sally — Gemini (Current Push · In Progress)</strong>. Any act can reuse this checklist — your PRO choice and progress are saved in this browser.</p>
+
+    <div class="lum-feature">
+      <div class="lum-badge">Official Billboard chart data partner</div>
+      <h3>Luminate — Billboard Chart Tracking</h3>
+      <p>Luminate measures the streaming, sales and airplay data behind the Billboard charts. Register recordings (ISRC), products/titles (UPC) and the artist so releases are tracked from day one — Luminate recommends registering at least one week before release.</p>
+      <div class="reg-links">
+        <a href="https://support.luminatedata.com/portal/en/kb/articles/music-registration" target="_blank" rel="noopener">Luminate music registration guide ↗</a>
+        <a href="https://luminatedata.com/contact-us/" target="_blank" rel="noopener">Luminate contact ↗</a>
+      </div>
+      <p class="fineprint">Luminate publishes no public phone or email; use its contact page. HQ: 11355 W Olympic Blvd, Los Angeles, CA 90064.</p>
+    </div>
+
+    <div class="pro-box">
+      <div class="field"><span id="pro-label">Performing Rights Organization (PRO)</span>
+        <div class="pills" id="pro-pills" role="group" aria-labelledby="pro-label">
+          <button type="button" class="pill active" data-pro="BMI" aria-pressed="true">BMI</button>
+          <button type="button" class="pill" data-pro="ASCAP" aria-pressed="false">ASCAP</button>
+        </div>
+      </div>
+      <div class="pro-detail" id="pro-detail" aria-live="polite"></div>
+    </div>
+
+    <div class="card-head reg-head">
+      <h3>Registration Checklist</h3>
+      <div class="progress-txt" id="reg-progress"></div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="reg-bar"></div></div>
+    <ul class="checklist reg-list" id="reg-checklist"></ul>
+    <button type="button" class="ghost" id="reset-registrations">Reset registrations</button>
   </section>
 
   <footer class="footer">

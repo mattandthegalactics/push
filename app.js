@@ -31,7 +31,7 @@
 
   var STATE_KEY = "push-state-v1";
   function loadState() {
-    var def = { single: "Ghost Friend — AQ8, Eva D", release: "2027-02-19", owner: "All", month: null };
+    var def = { single: "Sally — Gemini (Current Push · In Progress)", release: "2027-02-19", owner: "All", month: null };
     try {
       var saved = JSON.parse(localStorage.getItem(STATE_KEY));
       if (saved && typeof saved === "object") {
@@ -229,4 +229,144 @@
   // Make sure the muted loop keeps playing where autoplay is lenient
   var v = document.querySelector("video");
   if (v) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+
+  // ---- Registration hub (PRO selector + checklist, persisted) ----
+  var REG_KEY = "push-registrations-v1";
+  var PROS = {
+    BMI: { name: "BMI", note: "Default for Gemini (of THEALIENZ).", links: [["Join BMI", "https://www.bmi.com/join"], ["BMI contact", "https://www.bmi.com/contact-us"]],
+      contact: [["Creators & publishers", "tel:+18442644255", "(844) 264-4255"], ["International", "tel:+16154012200", "+1 (615) 401-2200"], ["Email", "mailto:creators@bmi.com", "creators@bmi.com"]] },
+    ASCAP: { name: "ASCAP", note: "Switch here if your act is affiliated with ASCAP.", links: [["Join ASCAP", "https://www.ascap.com/join"], ["ASCAP contact", "https://www.ascap.com/contact-us"]],
+      contact: [["Global Member Services", "tel:+18009527227", "1-800-95-ASCAP (1-800-952-7227)"], ["New York office", "tel:+12126216000", "(212) 621-6000"], ["Los Angeles office", "tel:+13238831000", "(323) 883-1000"]] }
+  };
+  var REGS = [
+    { id: "luminate", title: "Luminate", desc: "Billboard chart tracking — register the title/product (UPC), recording (ISRC) and artist.", links: [["Registration guide", "https://support.luminatedata.com/portal/en/kb/articles/music-registration"], ["Contact", "https://luminatedata.com/contact-us/"]], contact: [] },
+    { id: "pro", title: "PRO Registration", desc: "Performance royalties for songwriters and publishers.", pro: true },
+    { id: "soundexchange", title: "SoundExchange", desc: "Digital radio and satellite performance royalties for featured artists and rights owners. Registering is free.", links: [["Register", "https://www.soundexchange.com/register/"], ["Contact", "https://www.soundexchange.com/contact/"]], contact: [["Phone", "tel:+12026405858", "202-640-5858"]] },
+    { id: "mlc", title: "The MLC", desc: "US streaming and download mechanical royalties for songwriters and publishers.", links: [["The MLC", "https://www.themlc.com/"], ["Member portal", "https://portal.themlc.com/"], ["Contact", "https://www.themlc.com/contact"]], contact: [["Support phone", "tel:+16154883653", "615-488-3653"], ["Member support", "https://portal.themlc.com/contact-us", "portal contact form"]] },
+    { id: "isrc", title: "ISRC & UPC Codes", desc: "Get ISRCs for each recording and a UPC for each release — usually assigned by your distributor, or apply via the US ISRC Agency.", links: [["US ISRC Agency", "https://usisrc.org/"], ["Contact", "https://usisrc.org/contact-isrc/"]], contact: [["Email", "mailto:ISRC@riaa.com", "ISRC@riaa.com"]] },
+    { id: "mediabase", title: "Mediabase", desc: "Commercial radio airplay tracking used by Billboard. Submit new music for airplay tracking.", links: [["Upload music for airplay tracking", "https://home.mediabase.com/new-music-notification/"], ["FAQ & contacts", "https://www2.mediabase.com/mbapp/FAQ"]], contact: [["Support", "tel:+18777741076", "877-774-1076"], ["Support email", "mailto:support@mediabase.com", "support@mediabase.com"]] }
+  ];
+  function loadReg() {
+    var d = { pro: "BMI", checks: {} };
+    try {
+      var s = JSON.parse(localStorage.getItem(REG_KEY));
+      if (s && typeof s === "object") {
+        if (s.pro === "BMI" || s.pro === "ASCAP") d.pro = s.pro;
+        if (s.checks && typeof s.checks === "object") d.checks = s.checks;
+      }
+    } catch (e) {}
+    return d;
+  }
+  var reg = loadReg();
+  function saveReg() { try { localStorage.setItem(REG_KEY, JSON.stringify(reg)); } catch (e) {} }
+  function extLink(href, text) { var x = el("a", null, text); x.href = href; if (/^https?:/.test(href)) { x.target = "_blank"; x.rel = "noopener"; } return x; }
+
+  function renderProDetail() {
+    var box = $("pro-detail"); if (!box) return;
+    var p = PROS[reg.pro];
+    box.textContent = "";
+    box.appendChild(el("strong", null, p.name + " selected"));
+    box.appendChild(el("span", "c-note", " · " + p.note));
+    var links = el("div", "reg-links");
+    p.links.forEach(function (l) { links.appendChild(extLink(l[1], l[0] + " ↗")); });
+    box.appendChild(links);
+    var c = el("div", "reg-contact");
+    p.contact.forEach(function (k) { var s = el("span", "c-line"); s.appendChild(document.createTextNode(k[0] + ": ")); s.appendChild(extLink(k[1], k[2])); c.appendChild(s); });
+    box.appendChild(c);
+  }
+  function syncProPills() {
+    var pills = $("pro-pills"); if (!pills) return;
+    Array.prototype.forEach.call(pills.querySelectorAll(".pill"), function (b) {
+      var on = b.getAttribute("data-pro") === reg.pro;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function updateRegProgress() {
+    var done = REGS.filter(function (r) { return reg.checks[r.id]; }).length;
+    $("reg-progress").textContent = done + " of " + REGS.length + " registered";
+    $("reg-bar").style.width = (done / REGS.length * 100) + "%";
+  }
+  function renderRegs() {
+    var ul = $("reg-checklist"); if (!ul) return;
+    ul.textContent = "";
+    REGS.forEach(function (r) {
+      var li = el("li", reg.checks[r.id] ? "done" : "");
+      var label = el("label");
+      var cb = el("input"); cb.type = "checkbox"; cb.checked = !!reg.checks[r.id];
+      cb.addEventListener("change", function () { reg.checks[r.id] = cb.checked; saveReg(); li.classList.toggle("done", cb.checked); updateRegProgress(); });
+      label.appendChild(cb);
+      var body = el("div", "ck-text reg-body");
+      var title = r.pro ? "PRO Registration (" + reg.pro + ")" : r.title;
+      var t = el("div", "reg-title", title); if (r.pro) t.id = "reg-pro-title";
+      body.appendChild(t);
+      body.appendChild(el("div", "reg-desc", r.desc));
+      var links = r.pro ? PROS[reg.pro].links : r.links;
+      var contact = r.pro ? PROS[reg.pro].contact : r.contact;
+      var lw = el("div", "reg-links"); if (r.pro) lw.id = "reg-pro-links";
+      links.forEach(function (l) { lw.appendChild(extLink(l[1], l[0] + " ↗")); });
+      body.appendChild(lw);
+      if (contact.length) {
+        var cw = el("div", "reg-contact"); if (r.pro) cw.id = "reg-pro-contact";
+        contact.forEach(function (k) { var s = el("span", "c-line"); s.appendChild(document.createTextNode(k[0] + ": ")); s.appendChild(extLink(k[1], k[2])); cw.appendChild(s); });
+        body.appendChild(cw);
+      }
+      label.appendChild(body);
+      li.appendChild(label);
+      ul.appendChild(li);
+    });
+    updateRegProgress();
+  }
+  function setPro(p) {
+    reg.pro = p; saveReg(); syncProPills(); renderProDetail();
+    var t = $("reg-pro-title"); if (t) t.textContent = "PRO Registration (" + p + ")";
+    var lw = $("reg-pro-links");
+    if (lw) { lw.textContent = ""; PROS[p].links.forEach(function (l) { lw.appendChild(extLink(l[1], l[0] + " ↗")); }); }
+    var cw = $("reg-pro-contact");
+    if (cw) { cw.textContent = ""; PROS[p].contact.forEach(function (k) { var s = el("span", "c-line"); s.appendChild(document.createTextNode(k[0] + ": ")); s.appendChild(extLink(k[1], k[2])); cw.appendChild(s); }); }
+  }
+  if ($("pro-pills")) {
+    Array.prototype.forEach.call($("pro-pills").querySelectorAll(".pill"), function (b) {
+      b.addEventListener("click", function () { setPro(b.getAttribute("data-pro")); });
+    });
+    $("reset-registrations").addEventListener("click", function () { reg = { pro: "BMI", checks: {} }; saveReg(); syncProPills(); renderProDetail(); renderRegs(); });
+    syncProPills(); renderProDetail(); renderRegs();
+  }
+  function syncRegSingle() { var s = $("reg-single"); if (s) s.textContent = state.single; }
+  syncRegSingle();
+  $("single").addEventListener("change", syncRegSingle);
+
+  // ---- Live feed (Billboard Hot 100 Top 5 + MBW headline) from data/live-feed.json ----
+  function safeUrl(u) { return typeof u === "string" && /^https:\/\//.test(u) ? u : null; }
+  function applyFeed(f) {
+    if (!f || typeof f !== "object") return;
+    var bb = f.billboard;
+    if (bb && Array.isArray(bb.top5) && bb.top5.length) {
+      var ol = $("bb-top5");
+      if (ol) {
+        ol.textContent = "";
+        bb.top5.slice(0, 5).forEach(function (s, i) {
+          var li = el("li");
+          li.appendChild(el("span", "rank", String(s.rank || i + 1)));
+          li.appendChild(el("span", "song", s.title || ""));
+          li.appendChild(el("span", "artist", s.artist || ""));
+          ol.appendChild(li);
+        });
+      }
+      if (bb.week && $("bb-week")) $("bb-week").textContent = bb.week;
+    }
+    var m = f.mbw;
+    if (m && m.headline && $("mbw-headline")) {
+      $("mbw-headline").textContent = m.headline;
+      var u = safeUrl(m.url); if (u && $("mbw-link")) $("mbw-link").href = u;
+      if (m.date && $("mbw-date")) $("mbw-date").textContent = m.date;
+    }
+  }
+  if (window.fetch) {
+    fetch("data/live-feed.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(applyFeed)
+      .catch(function () { /* keep HTML fallback */ });
+  }
+
+
 })();
