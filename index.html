@@ -10,7 +10,7 @@
 <meta property="og:description" content="PUSH PROFESSIONAL · By MagicTours · THEALIENZ">
 <meta property="og:image" content="assets/push-thealienz-logo.jpg?v=2">
 <link rel="icon" href="assets/gemini-player-thumb.jpg">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <main class="wrap">
@@ -61,19 +61,45 @@
 
   <section class="card" id="setup" aria-labelledby="setup-h">
     <h2 id="setup-h">Campaign Setup</h2>
+    <div class="artist-bar" id="artist-bar">
+      <div class="artist-bar-top">
+        <div class="field artist-field"><span id="artist-label">Artist</span>
+          <div class="pills artist-pills" id="artist-pills" role="group" aria-labelledby="artist-label"></div>
+        </div>
+        <div class="artist-actions">
+          <button type="button" class="add-btn" id="add-artist-btn" aria-expanded="false" aria-controls="artist-form">+ Add Artist</button>
+          <button type="button" class="ghost subtle" id="delete-artist-btn" hidden>Delete artist</button>
+        </div>
+      </div>
+      <form class="inline-form" id="artist-form" hidden autocomplete="off">
+        <div class="form-grid">
+          <label class="field"><span>Artist name</span><input type="text" id="new-artist-name" maxlength="60" placeholder="e.g. Nova Rae" required></label>
+          <label class="field"><span>Lead single (optional)</span><input type="text" id="new-artist-single" maxlength="80" placeholder="e.g. Midnight Signal"></label>
+          <div class="field"><span id="new-pro-label">Default PRO</span>
+            <div class="pills" id="new-artist-pro" role="group" aria-labelledby="new-pro-label">
+              <button type="button" class="pill active" data-pro="BMI" aria-pressed="true">BMI</button>
+              <button type="button" class="pill" data-pro="ASCAP" aria-pressed="false">ASCAP</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary-btn">Create Artist</button>
+          <button type="button" class="ghost" id="cancel-artist-btn">Cancel</button>
+          <span class="form-msg" id="artist-form-msg" role="alert"></span>
+        </div>
+      </form>
+      <div class="confirm-box" id="delete-confirm" hidden role="alertdialog" aria-labelledby="delete-confirm-text">
+        <span id="delete-confirm-text"></span>
+        <button type="button" class="danger-btn" id="delete-yes">Yes, delete</button>
+        <button type="button" class="ghost" id="delete-no">Keep artist</button>
+      </div>
+      <div class="status-line" id="artist-status" aria-live="polite"></div>
+    </div>
     <p class="caption">Pick your lead single and target Friday release date to calculate every deadline automatically.</p>
     <p class="lede">Every milestone below locks onto Billboard's Friday–Thursday Luminate tracking week. Starting January 1, 2027, Billboard narrows its paid-to-free streaming ratio to 1:1.5 and brings YouTube data back—making daily vertical clips plus a coordinated Friday–Thursday iTunes and streaming push the fastest indie path to charting.</p>
     <div class="controls">
       <label class="field"><span>Lead single</span>
-        <select id="single">
-          <option value="Sally — Gemini (Current Push · In Progress)" selected>Sally — Gemini (Current Push · In Progress)</option>
-          <option value="Just Can Taste the Rain — Gemini (Next Up)">Just Can Taste the Rain — Gemini (Next Up)</option>
-          <option value="Summer Is Over — Gemini">Summer Is Over — Gemini</option>
-          <option value="Ghost Friend — AQ8, Eva D">Ghost Friend — AQ8, Eva D</option>
-          <option value="Roller Blade (Dark Wave)">Roller Blade (Dark Wave)</option>
-          <option value="Luna">Luna</option>
-          <option value="Starseed">Starseed</option>
-        </select>
+        <select id="single" aria-label="Lead single"></select>
       </label>
       <label class="field"><span>Target release Friday</span>
         <select id="release">
@@ -92,8 +118,14 @@
         </div>
       </div>
     </div>
+    <form class="inline-form" id="single-form" hidden autocomplete="off">
+      <div class="form-grid one">
+        <label class="field"><span>New single name</span><input type="text" id="single-input" maxlength="80" placeholder="e.g. Midnight Signal — Artist" required></label>
+      </div>
+      <div class="form-actions"><button type="submit" class="primary-btn">Add single</button><button type="button" class="ghost" id="single-cancel">Cancel</button></div>
+    </form>
     <div class="kpis" id="kpis" aria-live="polite">
-      <div class="kpi"><div class="kpi-label">Lead Single</div><div class="kpi-value" id="kpi-single"></div><div class="kpi-detail">THEALIENZ / AQ8</div></div>
+      <div class="kpi"><div class="kpi-label">Lead Single</div><div class="kpi-value" id="kpi-single"></div><div class="kpi-detail" id="kpi-single-sub">THEALIENZ / AQ8</div></div>
       <div class="kpi"><div class="kpi-label">Distributor Upload</div><div class="kpi-value" id="kpi-upload"></div><div class="kpi-detail">T-28d · ISRC + Luminate</div></div>
       <div class="kpi"><div class="kpi-label">Spotify Pitch Cutoff</div><div class="kpi-value" id="kpi-pitch"></div><div class="kpi-detail">T-14d · Daily clips start</div></div>
       <div class="kpi"><div class="kpi-label">Luminate Chart Week</div><div class="kpi-value" id="kpi-week"></div><div class="kpi-detail">Fri–Thu tracking window</div></div>
@@ -104,15 +136,21 @@
     <div class="card-head">
       <div>
         <h2 id="cal-h">Promotion Calendar</h2>
-        <p class="caption">Switch months to inspect every artist, promo-team, and radio deadline.</p>
+        <p class="caption">Click any milestone on the calendar to check it off — progress is saved per artist in this browser.</p>
       </div>
-      <div class="pills" id="month-tabs" role="tablist" aria-label="Month"></div>
+      <div class="month-nav">
+        <button type="button" class="nav-btn" id="month-prev" aria-label="Previous month">‹ Prev</button>
+        <div class="pills" id="month-tabs" role="tablist" aria-label="Month"></div>
+        <button type="button" class="nav-btn" id="month-next" aria-label="Next month">Next ›</button>
+      </div>
     </div>
+    <div class="cal-progress"><span class="progress-txt" id="cal-counter" aria-live="polite"></span><div class="bar"><div class="bar-fill" id="cal-bar"></div></div></div>
     <div id="calendar-grid"></div>
     <div class="legend">
       <span><i class="dot artist"></i>Artist</span>
       <span><i class="dot promo"></i>Promo Team</span>
       <span><i class="dot radio"></i>Radio</span>
+      <span class="legend-done"><i class="dot done"></i>Done ✓</span>
     </div>
   </section>
 
@@ -121,7 +159,7 @@
     <p class="caption" id="schedule-caption"></p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Date</th><th>Timing</th><th>Owner</th><th>Milestone</th><th>Action &amp; Deliverable</th></tr></thead>
+        <thead><tr><th>Done</th><th>Date</th><th>Timing</th><th>Owner</th><th>Milestone</th><th>Action &amp; Deliverable</th></tr></thead>
         <tbody id="schedule-body"></tbody>
       </table>
     </div>
@@ -180,6 +218,71 @@
     <a class="headline" id="mbw-link" href="https://www.musicbusinessworldwide.com/google-launches-lyria-4-an-ai-music-model-built-to-work-like-a-collaborator-in-the-studio/" target="_blank" rel="noopener"><span id="mbw-headline">Google launches Lyria 4: An AI music model ‘built to work like a collaborator in the studio’</span> <span aria-hidden="true">↗</span></a>
   </section>
 
+  <section class="card" id="products" aria-labelledby="prod-h">
+    <div class="card-head">
+      <div>
+        <h2 id="prod-h">Release Products &amp; Merch</h2>
+        <p class="caption">Check what is active for this artist and paste each product's store link — saved per artist in this browser.</p>
+      </div>
+      <div class="progress-txt" id="prod-counter" aria-live="polite"></div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="prod-bar"></div></div>
+    <div class="prod-layout">
+      <figure class="prod-photo" id="prod-photo">
+        <img src="assets/gemini-product-showcase.jpg?v=4" width="1152" height="864" alt="Gemini holding up a sleek luxury perfume bottle glowing with neon cyan and magenta light against a dark violet studio backdrop">
+        <figcaption>Gemini · Product Showcase — Perfume</figcaption>
+      </figure>
+      <div class="prod-photo-ph" id="prod-photo-ph" hidden></div>
+      <div class="prod-groups" id="prod-groups"></div>
+    </div>
+  </section>
+
+  <section class="card" id="software" aria-labelledby="sw-h">
+    <h2 id="sw-h">Functional Software</h2>
+    <p class="caption">Markers for the next stage of the workflow: chop the song into clips, cut the videos, split stems and (later) master. All links were checked live.</p>
+    <div class="sw-grid">
+      <article class="sw-card">
+        <div class="sw-step">1 · Snippets</div>
+        <h3>Song-to-Snippets Auto Splitter</h3>
+        <p>ChunkAudio splits an MP3, WAV or M4A into equal parts right in your browser. Set the chunk length to the song length ÷ 15 (a 3:45 track = 15-second chunks) for about 15 snippets, then download them all.</p>
+        <p class="sw-free"><strong>Free:</strong> no signup, no watermark, files stay on your device.</p>
+        <div class="sw-links">
+          <a class="sw-btn" href="https://chunkaudio.com/" target="_blank" rel="noopener">Open ChunkAudio ↗</a>
+          <a href="https://notevibes.com/audio-splitter" target="_blank" rel="noopener">Alt: Notevibes Audio Splitter ↗</a>
+        </div>
+      </article>
+      <article class="sw-card">
+        <div class="sw-step">2 · Video</div>
+        <h3>All-in-One Free Video Maker</h3>
+        <p>CapCut handles vertical cuts, captions, templates and one-tap resizing, so one artist video becomes clips for TikTok, Facebook, Instagram Reels and YouTube Shorts.</p>
+        <p class="sw-free"><strong>Free tier:</strong> free to start, no credit card; some premium effects need CapCut Pro.</p>
+        <div class="sw-links">
+          <a class="sw-btn" href="https://www.capcut.com/" target="_blank" rel="noopener">Open CapCut ↗</a>
+          <a href="https://clipchamp.com/en/" target="_blank" rel="noopener">Alt: Microsoft Clipchamp ↗</a>
+        </div>
+      </article>
+      <article class="sw-card">
+        <div class="sw-step">3 · Stems</div>
+        <h3>Free Stem Splitter</h3>
+        <p>BandLab Splitter separates any song into vocals, drums, bass and other instruments. Ultimate Vocal Remover (UVR5) is the free open-source desktop option.</p>
+        <p class="sw-free"><strong>Free:</strong> BandLab Splitter is free (the guitar stem needs BandLab Membership); UVR5 is free and open source.</p>
+        <div class="sw-links">
+          <a class="sw-btn" href="https://www.bandlab.com/splitter" target="_blank" rel="noopener">Open BandLab Splitter ↗</a>
+          <a href="https://github.com/Anjok07/ultimatevocalremovergui" target="_blank" rel="noopener">Alt: UVR5 on GitHub ↗</a>
+        </div>
+      </article>
+      <article class="sw-card">
+        <div class="sw-step">4 · Master</div>
+        <h3>Free AI Mastering</h3>
+        <p>BandLab Mastering gives a one-click AI master with preset styles. A marker for what comes next — we may not use it yet.</p>
+        <p class="sw-free"><strong>Free:</strong> unlimited masters and WAV/MP3 downloads with the free presets (Universal, Fire, Clarity, Tape); the other presets and intensity control need Membership.</p>
+        <div class="sw-links">
+          <a class="sw-btn" href="https://www.bandlab.com/mastering" target="_blank" rel="noopener">Open BandLab Mastering ↗</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <section class="card" id="radio" aria-labelledby="radio-h">
     <h2 id="radio-h">College &amp; Indie Radio Promo Roster</h2>
     <p class="caption">Benchmark firms comparable to Planetary Group. Contact details are taken from each firm's official website. Avoid anyone guaranteeing spins or chart spots (payola is illegal).</p>
@@ -211,6 +314,7 @@
         <a href="https://support.luminatedata.com/portal/en/kb/articles/music-registration" target="_blank" rel="noopener">Luminate music registration guide ↗</a>
         <a href="https://luminatedata.com/contact-us/" target="_blank" rel="noopener">Luminate contact ↗</a>
       </div>
+      <div class="reg-contact" id="lum-extra"></div>
       <p class="fineprint">Luminate publishes no public phone or email; use its contact page. HQ: 11355 W Olympic Blvd, Los Angeles, CA 90064.</p>
     </div>
 
@@ -237,6 +341,6 @@
     <div class="foot-main">PUSH PROFESSIONAL · By MagicTours · THEALIENZ / AQ8 / GEMINI / XENON</div>
   </footer>
 </main>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

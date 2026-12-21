@@ -24,28 +24,22 @@
     { id: "reminders", text: "Calendar reminders set for every upload, pitch, clip-sprint and radio deadline", meta: "Promo Team" }
   ];
 
+  var DEFAULT_SINGLES = [
+    "Sally — Gemini (Current Push · In Progress)",
+    "Just Can Taste the Rain — Gemini (Next Up)",
+    "Summer Is Over — Gemini",
+    "Ghost Friend — AQ8, Eva D",
+    "Roller Blade (Dark Wave)",
+    "Luna",
+    "Starseed"
+  ];
+
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var OWNER_CLASS = { "Artist": "artist", "Promo Team": "promo", "Radio": "radio" };
 
-  var STATE_KEY = "push-state-v1";
-  function loadState() {
-    var def = { single: "Sally — Gemini (Current Push · In Progress)", release: "2027-02-19", owner: "All", month: null };
-    try {
-      var saved = JSON.parse(localStorage.getItem(STATE_KEY));
-      if (saved && typeof saved === "object") {
-        if (saved.single) def.single = saved.single;
-        if (saved.release) def.release = saved.release;
-        if (saved.owner) def.owner = saved.owner;
-        if (saved.month) def.month = saved.month;
-      }
-    } catch (e) {}
-    return def;
-  }
-  function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
-  var state = loadState();
-
+  // ---------- small helpers ----------
   function $(id) { return document.getElementById(id); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function parse(iso) { var p = iso.split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
@@ -55,22 +49,109 @@
   function offsetLabel(o) { return o === 0 ? "Release Day" : (o < 0 ? "T" + o + "d" : "T+" + o + "d"); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function todayIso() { var n = new Date(); return n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate()); }
+  function readJson(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function isObj(x) { return x && typeof x === "object" && !Array.isArray(x); }
+  function safeUrl(u) {
+    if (typeof u !== "string") return null;
+    u = u.trim();
+    if (!/^https:\/\/[^\s]+$/i.test(u)) return null;
+    try { var x = new URL(u); return x.protocol === "https:" && x.hostname.indexOf(".") > 0 ? x.href : null; } catch (e) { return null; }
+  }
+  function extLink(href, text) { var x = el("a", null, text); x.href = href; if (/^https?:/.test(href)) { x.target = "_blank"; x.rel = "noopener"; } x.addEventListener("click", function (e) { e.stopPropagation(); }); return x; }
 
+  // ---------- multi-artist store (localStorage: push-artists-v2) ----------
+  var STORE_KEY = "push-artists-v2";
+  var LEGACY_STATE = "push-state-v1", LEGACY_READY = "push-readiness-v1", LEGACY_REG = "push-registrations-v1";
+  var DEFAULT_ID = "gemini";
+
+  function blankArtist(id, name, isDefault, pro) {
+    return { id: id, name: name, isDefault: !!isDefault, singles: [], single: "", release: "2027-02-19", owner: "All", month: null,
+      readiness: {}, reg: { pro: pro === "ASCAP" ? "ASCAP" : "BMI", checks: {} }, milestones: {}, products: { checks: {}, urls: {} }, stores: [] };
+  }
+  function normalizeArtist(a) {
+    if (!isObj(a) || typeof a.id !== "string" || typeof a.name !== "string") return null;
+    var b = blankArtist(a.id, a.name, a.isDefault || a.id === DEFAULT_ID, a.reg && a.reg.pro);
+    if (Array.isArray(a.singles)) b.singles = a.singles.filter(function (s) { return typeof s === "string" && s; });
+    if (typeof a.single === "string") b.single = a.single;
+    if (typeof a.release === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.release)) b.release = a.release;
+    if (typeof a.owner === "string") b.owner = a.owner;
+    if (typeof a.month === "string") b.month = a.month;
+    if (isObj(a.readiness)) b.readiness = a.readiness;
+    if (isObj(a.reg) && isObj(a.reg.checks)) b.reg.checks = a.reg.checks;
+    if (isObj(a.milestones)) b.milestones = a.milestones;
+    if (isObj(a.products)) { if (isObj(a.products.checks)) b.products.checks = a.products.checks; if (isObj(a.products.urls)) b.products.urls = a.products.urls; }
+    if (Array.isArray(a.stores)) b.stores = a.stores.filter(function (s) { return isObj(s) && typeof s.id === "string" && typeof s.name === "string"; }).map(function (s) { return { id: s.id, name: s.name, url: typeof s.url === "string" ? s.url : "", checked: !!s.checked }; });
+    if (b.single && b.singles.indexOf(b.single) === -1) b.singles.push(b.single);
+    return b;
+  }
+  function buildGemini() {
+    var g = blankArtist(DEFAULT_ID, "Gemini (of THEALIENZ)", true, "BMI");
+    g.singles = DEFAULT_SINGLES.slice();
+    g.single = DEFAULT_SINGLES[0];
+    // migrate everything Matthew already saved under the v1 keys
+    var st = readJson(LEGACY_STATE), rd = readJson(LEGACY_READY), rg = readJson(LEGACY_REG);
+    if (isObj(st)) {
+      if (typeof st.single === "string" && st.single) { g.single = st.single; if (g.singles.indexOf(st.single) === -1) g.singles.push(st.single); }
+      if (typeof st.release === "string" && /^\d{4}-\d{2}-\d{2}$/.test(st.release)) g.release = st.release;
+      if (typeof st.owner === "string") g.owner = st.owner;
+      if (typeof st.month === "string") g.month = st.month;
+    }
+    if (isObj(rd)) g.readiness = rd;
+    if (isObj(rg)) {
+      if (rg.pro === "BMI" || rg.pro === "ASCAP") g.reg.pro = rg.pro;
+      if (isObj(rg.checks)) g.reg.checks = rg.checks;
+    }
+    return g;
+  }
+  function loadStore() {
+    var s = readJson(STORE_KEY), out = { v: 2, activeId: DEFAULT_ID, artists: [] };
+    if (isObj(s) && Array.isArray(s.artists)) {
+      s.artists.forEach(function (a) { var n = normalizeArtist(a); if (n) out.artists.push(n); });
+      if (typeof s.activeId === "string") out.activeId = s.activeId;
+    }
+    var hasDefault = out.artists.some(function (a) { return a.id === DEFAULT_ID; });
+    if (!hasDefault) out.artists.unshift(buildGemini());
+    if (!out.artists.some(function (a) { return a.id === out.activeId; })) out.activeId = DEFAULT_ID;
+    return out;
+  }
+  var store = loadStore();
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* storage unavailable */ } }
+  function A() { for (var i = 0; i < store.artists.length; i++) if (store.artists[i].id === store.activeId) return store.artists[i]; return store.artists[0]; }
+  function actName() { return A().name; }
+  save(); // writes the migrated profile immediately; legacy v1 keys are left untouched
+
+  // ---------- schedule / calendar ----------
+  function mkey(idx) { var a = A(); return a.single + "@" + a.release + "#" + idx; }
   function scheduled() {
-    return MILESTONES.map(function (m) {
-      return { offset: m.offset, title: m.title, short: m.short, owner: m.owner, deliverable: m.deliverable, date: addDays(state.release, m.offset) };
+    var a = A();
+    return MILESTONES.map(function (m, i) {
+      var k = mkey(i);
+      return { idx: i, key: k, done: !!a.milestones[k], offset: m.offset, title: m.title, short: m.short, owner: m.owner, deliverable: m.deliverable, date: addDays(a.release, m.offset) };
     });
   }
   function filtered() {
-    var all = scheduled();
-    return state.owner === "All" ? all : all.filter(function (m) { return m.owner === state.owner; });
+    var all = scheduled(), o = A().owner;
+    return o === "All" ? all : all.filter(function (m) { return m.owner === o; });
+  }
+  function refocus(scope, key) {
+    var root = $(scope); if (!root) return;
+    var nodes = root.querySelectorAll("[data-mkey]");
+    for (var i = 0; i < nodes.length; i++) if (nodes[i].getAttribute("data-mkey") === key) { nodes[i].focus(); return; }
+  }
+  function toggleMilestone(key, scope) {
+    var a = A();
+    if (a.milestones[key]) delete a.milestones[key]; else a.milestones[key] = true;
+    save(); renderCalendar(); renderSchedule();
+    if (scope) refocus(scope, key);
   }
 
   function renderKpis() {
-    $("kpi-single").textContent = state.single;
-    $("kpi-upload").textContent = short(addDays(state.release, -28));
-    $("kpi-pitch").textContent = short(addDays(state.release, -14));
-    $("kpi-week").textContent = short(state.release) + " – " + short(addDays(state.release, 6));
+    var a = A();
+    $("kpi-single").textContent = a.single || "—";
+    $("kpi-single-sub").textContent = a.isDefault ? "THEALIENZ / AQ8" : a.name;
+    $("kpi-upload").textContent = short(addDays(a.release, -28));
+    $("kpi-pitch").textContent = short(addDays(a.release, -14));
+    $("kpi-week").textContent = short(a.release) + " – " + short(addDays(a.release, 6));
   }
 
   function monthsAvailable() {
@@ -80,27 +161,39 @@
   }
 
   function renderMonthTabs(months) {
+    var a = A();
     var wrap = $("month-tabs");
     wrap.textContent = "";
     months.forEach(function (ym) {
       var p = ym.split("-");
-      var b = el("button", "pill" + (ym === state.month ? " active" : ""), MONTHS[+p[1] - 1] + " " + p[0]);
+      var b = el("button", "pill" + (ym === a.month ? " active" : ""), MONTHS[+p[1] - 1] + " " + p[0]);
       b.type = "button";
       b.setAttribute("role", "tab");
-      b.setAttribute("aria-selected", ym === state.month ? "true" : "false");
-      b.addEventListener("click", function () { state.month = ym; saveState(); renderCalendar(); });
+      b.setAttribute("aria-selected", ym === a.month ? "true" : "false");
+      b.addEventListener("click", function () { a.month = ym; save(); renderCalendar(); });
       wrap.appendChild(b);
     });
+    var i = months.indexOf(a.month);
+    var prev = $("month-prev"), next = $("month-next");
+    prev.disabled = i <= 0; next.disabled = i >= months.length - 1;
+    prev.onclick = function () { if (i > 0) { a.month = months[i - 1]; save(); renderCalendar(); } };
+    next.onclick = function () { if (i < months.length - 1) { a.month = months[i + 1]; save(); renderCalendar(); } };
   }
 
   function renderCalendar() {
+    var a = A();
     var months = monthsAvailable();
-    if (months.indexOf(state.month) === -1) {
-      var rel = state.release.slice(0, 7);
-      state.month = months.indexOf(rel) !== -1 ? rel : months[0];
+    if (months.indexOf(a.month) === -1) {
+      var rel = a.release.slice(0, 7);
+      a.month = months.indexOf(rel) !== -1 ? rel : months[0];
     }
     renderMonthTabs(months);
-    var parts = state.month.split("-");
+    var all = scheduled();
+    var doneCount = all.filter(function (m) { return m.done; }).length;
+    $("cal-counter").textContent = doneCount + " of " + all.length + " milestones done";
+    $("cal-bar").style.width = (doneCount / all.length * 100) + "%";
+
+    var parts = a.month.split("-");
     var y = +parts[0], mo = +parts[1] - 1;
     var first = new Date(Date.UTC(y, mo, 1));
     var daysInMonth = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
@@ -118,7 +211,6 @@
     DAYS.forEach(function (d) { dow.appendChild(el("div", null, d)); });
     cal.appendChild(dow);
     var grid = el("div", "cal-grid");
-    var inMonthCount = 0;
     for (var i = 0; i < total; i++) {
       var d = new Date(Date.UTC(y, mo, 1 - lead + i));
       var key = iso(d);
@@ -128,9 +220,13 @@
       cell.appendChild(el("div", "cal-num", String(d.getUTCDate())));
       if (!out) {
         evs.forEach(function (m) {
-          inMonthCount++;
-          var e = el("div", "ev " + (m.offset === 0 ? "release" : OWNER_CLASS[m.owner]), m.short + " (" + m.owner + ")");
-          e.title = m.title;
+          var cls = m.offset === 0 ? "release" : OWNER_CLASS[m.owner];
+          var e = el("button", "ev " + cls + (m.done ? " done" : ""), (m.done ? "✓ " : "") + m.short + " (" + m.owner + ")");
+          e.type = "button";
+          e.setAttribute("aria-pressed", m.done ? "true" : "false");
+          e.setAttribute("data-mkey", m.key);
+          e.title = (m.done ? "Done — click to undo: " : "Click to check off: ") + m.title;
+          e.addEventListener("click", function () { toggleMilestone(m.key, "calendar-grid"); });
           cell.appendChild(e);
         });
       }
@@ -139,25 +235,39 @@
     cal.appendChild(grid);
     root.appendChild(cal);
 
-    // compact list for small screens (pills collapse to color dots there)
+    // checkable list for small screens (calendar pills collapse to color bars there)
     var list = el("div", "m-list");
-    items.filter(function (m) { return m.date.slice(0, 7) === state.month; }).forEach(function (m) {
-      list.appendChild(el("div", null, short(m.date) + " — " + m.short + " (" + m.owner + ")"));
+    list.appendChild(el("div", "m-list-head", "Tap to check off · " + MONTHS_LONG[mo]));
+    var any = false;
+    items.filter(function (m) { return m.date.slice(0, 7) === a.month; }).forEach(function (m) {
+      any = true;
+      var row = el("label", "m-row" + (m.done ? " done" : ""));
+      var cb = el("input"); cb.type = "checkbox"; cb.checked = m.done; cb.setAttribute("data-mkey", m.key);
+      cb.addEventListener("change", function () { toggleMilestone(m.key, "calendar-grid"); });
+      row.appendChild(cb);
+      row.appendChild(el("span", "m-row-text", short(m.date) + " — " + m.short + " (" + m.owner + ")"));
+      list.appendChild(row);
     });
-    if (!list.childNodes.length) list.appendChild(el("div", null, "No milestones for this filter in " + MONTHS_LONG[mo] + "."));
+    if (!any) list.appendChild(el("div", null, "No milestones for this filter in " + MONTHS_LONG[mo] + "."));
     root.appendChild(list);
   }
 
   function renderSchedule() {
+    var a = A();
     var items = filtered();
-    $("schedule-caption").textContent = "Showing " + items.length + " milestones for \u201C" + state.single + "\u201D (" + state.owner + ").";
+    var doneCount = items.filter(function (m) { return m.done; }).length;
+    $("schedule-caption").textContent = "Showing " + items.length + " milestones for \u201C" + (a.single || "no single yet") + "\u201D (" + a.owner + ") — " + doneCount + " done. Check items off here or on the calendar.";
     var body = $("schedule-body");
     body.textContent = "";
     if (!items.length) {
-      var tr0 = el("tr"); var td0 = el("td", "empty", "No milestones match this filter."); td0.colSpan = 5; tr0.appendChild(td0); body.appendChild(tr0); return;
+      var tr0 = el("tr"); var td0 = el("td", "empty", "No milestones match this filter."); td0.colSpan = 6; tr0.appendChild(td0); body.appendChild(tr0); return;
     }
     items.forEach(function (m) {
-      var tr = el("tr");
+      var tr = el("tr", m.done ? "row-done" : "");
+      var c = el("td", "done-cell");
+      var cb = el("input"); cb.type = "checkbox"; cb.className = "row-check"; cb.checked = m.done; cb.setAttribute("data-mkey", m.key); cb.setAttribute("aria-label", "Done: " + m.title);
+      cb.addEventListener("change", function () { toggleMilestone(m.key, "schedule-body"); });
+      c.appendChild(cb); tr.appendChild(c);
       tr.appendChild(el("td", null, short(m.date)));
       var t = el("td"); t.appendChild(el("span", "badge" + (m.offset === 0 ? " release" : ""), offsetLabel(m.offset))); tr.appendChild(t);
       var o = el("td"); o.appendChild(el("span", "badge " + OWNER_CLASS[m.owner], m.owner)); tr.appendChild(o);
@@ -167,42 +277,116 @@
     });
   }
 
-  function renderAll() { renderKpis(); renderCalendar(); renderSchedule(); }
-
-  // Controls (persisted)
-  if (Array.prototype.some.call($("single").options, function (o) { return o.value === state.single; })) $("single").value = state.single;
-  if (Array.prototype.some.call($("release").options, function (o) { return o.value === state.release; })) $("release").value = state.release;
-  $("single").addEventListener("change", function (e) { state.single = e.target.value; saveState(); renderKpis(); renderSchedule(); });
-  $("release").addEventListener("change", function (e) { state.release = e.target.value; state.month = state.release.slice(0, 7); saveState(); renderAll(); });
-  var pills = $("owner-pills").querySelectorAll(".pill");
-  function syncPills() {
+  // ---------- Campaign Setup controls ----------
+  function renderSetup() {
+    var a = A();
+    var sel = $("single");
+    sel.textContent = "";
+    if (!a.single) { var ph = el("option", null, "— choose or add a single —"); ph.value = ""; ph.disabled = true; sel.appendChild(ph); }
+    a.singles.forEach(function (s) { var o = el("option", null, s); o.value = s; sel.appendChild(o); });
+    var add = el("option", null, "+ Add single…"); add.value = "__add__"; sel.appendChild(add);
+    sel.value = a.single || "";
+    $("release").value = a.release;
+    var pills = $("owner-pills").querySelectorAll(".pill");
     Array.prototype.forEach.call(pills, function (x) {
-      var on = x.getAttribute("data-owner") === state.owner;
+      var on = x.getAttribute("data-owner") === a.owner;
       x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
-  syncPills();
-  Array.prototype.forEach.call(pills, function (b) {
-    b.addEventListener("click", function () {
-      state.owner = b.getAttribute("data-owner");
-      syncPills();
-      saveState();
-      renderCalendar(); renderSchedule();
-    });
+  $("single").addEventListener("change", function (e) {
+    var a = A();
+    if (e.target.value === "__add__") {
+      e.target.value = a.single || "";
+      $("single-form").hidden = false; $("single-input").value = ""; $("single-input").focus();
+      return;
+    }
+    a.single = e.target.value; save(); renderAll();
+  });
+  $("single-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("single-input").value.replace(/\s+/g, " ").trim();
+    if (!name) return;
+    var a = A();
+    if (a.singles.indexOf(name) === -1) a.singles.push(name);
+    a.single = name; $("single-form").hidden = true; save(); renderAll();
+  });
+  $("single-cancel").addEventListener("click", function () { $("single-form").hidden = true; });
+  $("release").addEventListener("change", function (e) { var a = A(); a.release = e.target.value; a.month = a.release.slice(0, 7); save(); renderAll(); });
+  Array.prototype.forEach.call($("owner-pills").querySelectorAll(".pill"), function (b) {
+    b.addEventListener("click", function () { A().owner = b.getAttribute("data-owner"); save(); renderSetup(); renderCalendar(); renderSchedule(); });
   });
 
-  // Checklist (persisted)
-  var KEY = "push-readiness-v1";
-  function loadChecks() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-  function saveChecks(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
-  var checks = loadChecks();
+  // ---------- Artist switcher ----------
+  var newPro = "BMI";
+  function setStatus(msg) { $("artist-status").textContent = msg || ""; }
+  function renderArtistBar() {
+    var wrap = $("artist-pills");
+    wrap.textContent = "";
+    store.artists.forEach(function (x) {
+      var on = x.id === store.activeId;
+      var b = el("button", "pill" + (on ? " active" : ""), x.name);
+      b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.addEventListener("click", function () { if (x.id !== store.activeId) setActive(x.id); });
+      wrap.appendChild(b);
+    });
+    $("delete-artist-btn").hidden = A().isDefault;
+  }
+  function closeArtistForms() { $("artist-form").hidden = true; $("delete-confirm").hidden = true; $("add-artist-btn").setAttribute("aria-expanded", "false"); $("single-form").hidden = true; }
+  function setActive(id) {
+    store.activeId = id; closeArtistForms(); setStatus(""); save(); renderAll();
+  }
+  $("add-artist-btn").addEventListener("click", function () {
+    var f = $("artist-form"); var open = f.hidden;
+    closeArtistForms();
+    f.hidden = !open; $("add-artist-btn").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) { $("artist-form-msg").textContent = ""; $("new-artist-name").focus(); }
+  });
+  $("cancel-artist-btn").addEventListener("click", closeArtistForms);
+  Array.prototype.forEach.call($("new-artist-pro").querySelectorAll(".pill"), function (b) {
+    b.addEventListener("click", function () {
+      newPro = b.getAttribute("data-pro");
+      Array.prototype.forEach.call($("new-artist-pro").querySelectorAll(".pill"), function (x) {
+        var on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
+  });
+  $("artist-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("new-artist-name").value.replace(/\s+/g, " ").trim();
+    var single = $("new-artist-single").value.replace(/\s+/g, " ").trim();
+    if (!name) { $("artist-form-msg").textContent = "Please enter an artist name."; $("new-artist-name").focus(); return; }
+    var id = "a" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    var a = blankArtist(id, name, false, newPro);
+    if (single) { a.singles = [single]; a.single = single; }
+    store.artists.push(a);
+    $("new-artist-name").value = ""; $("new-artist-single").value = "";
+    store.activeId = id; closeArtistForms(); save(); renderAll();
+    setStatus("Created " + name + " — the whole dashboard is now showing " + name + ".");
+  });
+  $("delete-artist-btn").addEventListener("click", function () {
+    var a = A(); if (a.isDefault) return;
+    closeArtistForms();
+    $("delete-confirm-text").textContent = "Delete " + a.name + " and all of their checkboxes, links and storefronts? This cannot be undone.";
+    $("delete-confirm").hidden = false;
+  });
+  $("delete-no").addEventListener("click", function () { $("delete-confirm").hidden = true; });
+  $("delete-yes").addEventListener("click", function () {
+    var a = A(); if (a.isDefault) return;
+    var nm = a.name;
+    store.artists = store.artists.filter(function (x) { return x.id !== a.id; });
+    store.activeId = DEFAULT_ID; closeArtistForms(); save(); renderAll();
+    setStatus("Deleted " + nm + ". Showing " + A().name + ".");
+  });
 
+  // ---------- Launch readiness checklist (per artist) ----------
   function updateProgress() {
+    var checks = A().readiness;
     var done = READINESS.filter(function (r) { return checks[r.id]; }).length;
     $("progress-txt").textContent = done + " of " + READINESS.length + " ready";
     $("bar-fill").style.width = (done / READINESS.length * 100) + "%";
   }
   function renderChecklist() {
+    var checks = A().readiness;
     var ul = $("checklist");
     ul.textContent = "";
     READINESS.forEach(function (r) {
@@ -210,7 +394,7 @@
       var label = el("label");
       var cb = el("input"); cb.type = "checkbox"; cb.checked = !!checks[r.id];
       cb.addEventListener("change", function () {
-        checks[r.id] = cb.checked; saveChecks(checks); li.classList.toggle("done", cb.checked); updateProgress();
+        checks[r.id] = cb.checked; save(); li.classList.toggle("done", cb.checked); updateProgress();
       });
       label.appendChild(cb);
       label.appendChild(el("span", "ck-text", r.text));
@@ -220,123 +404,271 @@
     });
     updateProgress();
   }
-  $("reset-checklist").addEventListener("click", function () { checks = {}; saveChecks(checks); renderChecklist(); });
+  $("reset-checklist").addEventListener("click", function () { A().readiness = {}; save(); renderChecklist(); });
 
-  if (!state.month) state.month = state.release.slice(0, 7);
-  renderAll();
-  renderChecklist();
-
-  // Make sure the muted loop keeps playing where autoplay is lenient
-  var v = document.querySelector("video");
-  if (v) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-
-  // ---- Registration hub (PRO selector + checklist, persisted) ----
-  var REG_KEY = "push-registrations-v1";
+  // ---------- Registration hub ----------
+  var PERSON = {
+    luminate: { kind: "person", name: "Rob Jonas", title: "Chief Executive Officer", url: "https://www.linkedin.com/in/rjonas" },
+    BMI: { kind: "company", name: "Mike O\u2019Neill", title: "President & CEO", url: "https://www.linkedin.com/company/bmi", label: "BMI company page on LinkedIn" },
+    ASCAP: { kind: "company", name: "Elizabeth Matthews", title: "Chief Executive Officer", url: "https://www.linkedin.com/company/ascap", label: "ASCAP company page on LinkedIn" },
+    soundexchange: { kind: "person", name: "Michael Huppe", title: "President & CEO", url: "https://www.linkedin.com/in/michaelhuppe" },
+    mlc: { kind: "person", name: "Kris Ahrend", title: "Chief Executive Officer", url: "https://www.linkedin.com/in/kris-ahrend" },
+    isrc: { kind: "company", name: "", title: "", url: "https://www.linkedin.com/company/riaa", label: "RIAA company page on LinkedIn (RIAA runs the US ISRC Agency)" },
+    mediabase: { kind: "company", name: "Alissa Pollack", title: "President, Mediabase", url: "https://www.linkedin.com/company/rcsworks", label: "RCS company page on LinkedIn (Mediabase\u2019s parent)" }
+  };
   var PROS = {
-    BMI: { name: "BMI", note: "Default for Gemini (of THEALIENZ).", links: [["Join BMI", "https://www.bmi.com/join"], ["BMI contact", "https://www.bmi.com/contact-us"]],
-      contact: [["Creators & publishers", "tel:+18442644255", "(844) 264-4255"], ["International", "tel:+16154012200", "+1 (615) 401-2200"], ["Email", "mailto:creators@bmi.com", "creators@bmi.com"]] },
-    ASCAP: { name: "ASCAP", note: "Switch here if your act is affiliated with ASCAP.", links: [["Join ASCAP", "https://www.ascap.com/join"], ["ASCAP contact", "https://www.ascap.com/contact-us"]],
-      contact: [["Global Member Services", "tel:+18009527227", "1-800-95-ASCAP (1-800-952-7227)"], ["New York office", "tel:+12126216000", "(212) 621-6000"], ["Los Angeles office", "tel:+13238831000", "(323) 883-1000"]] }
+    BMI: { name: "BMI", note: "Selected PRO for this artist.", links: [["Join BMI", "https://www.bmi.com/join"], ["BMI contact", "https://www.bmi.com/contact-us"]],
+      contact: [["Creators & publishers", "tel:+18442644255", "(844) 264-4255"], ["International", "tel:+16154012200", "+1 (615) 401-2200"], ["Email", "mailto:creators@bmi.com", "creators@bmi.com"]], person: PERSON.BMI },
+    ASCAP: { name: "ASCAP", note: "Selected PRO for this artist.", links: [["Join ASCAP", "https://www.ascap.com/join"], ["ASCAP contact", "https://www.ascap.com/contact-us"]],
+      contact: [["Global Member Services", "tel:+18009527227", "1-800-95-ASCAP (1-800-952-7227)"], ["New York office", "tel:+12126216000", "(212) 621-6000"], ["Los Angeles office", "tel:+13238831000", "(323) 883-1000"], ["Email", "https://www.ascap.com/contact-us", "Contact form only"]], person: PERSON.ASCAP }
   };
   var REGS = [
-    { id: "luminate", title: "Luminate", desc: "Billboard chart tracking — register the title/product (UPC), recording (ISRC) and artist.", links: [["Registration guide", "https://support.luminatedata.com/portal/en/kb/articles/music-registration"], ["Contact", "https://luminatedata.com/contact-us/"]], contact: [] },
+    { id: "luminate", title: "Luminate", desc: "Billboard chart tracking — register the title/product (UPC), recording (ISRC) and artist.", links: [["Registration guide", "https://support.luminatedata.com/portal/en/kb/articles/music-registration"], ["Contact", "https://luminatedata.com/contact-us/"]], contact: [["Email", "https://luminatedata.com/contact-us/", "Contact form only"]], person: PERSON.luminate },
     { id: "pro", title: "PRO Registration", desc: "Performance royalties for songwriters and publishers.", pro: true },
-    { id: "soundexchange", title: "SoundExchange", desc: "Digital radio and satellite performance royalties for featured artists and rights owners. Registering is free.", links: [["Register", "https://www.soundexchange.com/register/"], ["Contact", "https://www.soundexchange.com/contact/"]], contact: [["Phone", "tel:+12026405858", "202-640-5858"]] },
-    { id: "mlc", title: "The MLC", desc: "US streaming and download mechanical royalties for songwriters and publishers.", links: [["The MLC", "https://www.themlc.com/"], ["Member portal", "https://portal.themlc.com/"], ["Contact", "https://www.themlc.com/contact"]], contact: [["Support phone", "tel:+16154883653", "615-488-3653"], ["Member support", "https://portal.themlc.com/contact-us", "portal contact form"]] },
-    { id: "isrc", title: "ISRC & UPC Codes", desc: "Get ISRCs for each recording and a UPC for each release — usually assigned by your distributor, or apply via the US ISRC Agency.", links: [["US ISRC Agency", "https://usisrc.org/"], ["Contact", "https://usisrc.org/contact-isrc/"]], contact: [["Email", "mailto:ISRC@riaa.com", "ISRC@riaa.com"]] },
-    { id: "mediabase", title: "Mediabase", desc: "Commercial radio airplay tracking used by Billboard. Submit new music for airplay tracking.", links: [["Upload music for airplay tracking", "https://home.mediabase.com/new-music-notification/"], ["FAQ & contacts", "https://www2.mediabase.com/mbapp/FAQ"]], contact: [["Support", "tel:+18777741076", "877-774-1076"], ["Support email", "mailto:support@mediabase.com", "support@mediabase.com"]] }
+    { id: "soundexchange", title: "SoundExchange", desc: "Digital radio and satellite performance royalties for featured artists and rights owners. Registering is free.", links: [["Register", "https://www.soundexchange.com/register/"], ["Contact", "https://www.soundexchange.com/contact/"]], contact: [["Phone", "tel:+12026405858", "202-640-5858"], ["Registrant account support", "mailto:accounts@soundexchange.com", "accounts@soundexchange.com"]], person: PERSON.soundexchange },
+    { id: "mlc", title: "The MLC", desc: "US streaming and download mechanical royalties for songwriters and publishers.", links: [["The MLC", "https://www.themlc.com/"], ["Member portal", "https://portal.themlc.com/"], ["Contact", "https://www.themlc.com/contact"]], contact: [["Support phone", "tel:+16154883653", "615-488-3653"], ["Member support", "https://portal.themlc.com/contact-us", "portal contact form"], ["Press", "mailto:press@themlc.com", "press@themlc.com"], ["Partnerships", "mailto:partnerships@themlc.com", "partnerships@themlc.com"]], person: PERSON.mlc },
+    { id: "isrc", title: "ISRC & UPC Codes (US ISRC Agency · RIAA)", desc: "Get ISRCs for each recording and a UPC for each release — usually assigned by your distributor, or apply via the US ISRC Agency.", links: [["US ISRC Agency", "https://usisrc.org/"], ["Contact", "https://usisrc.org/contact-isrc/"]], contact: [["Email", "mailto:ISRC@riaa.com", "ISRC@riaa.com"]], person: PERSON.isrc },
+    { id: "mediabase", title: "Mediabase", desc: "Commercial radio airplay tracking used by Billboard. Submit new music for airplay tracking.", links: [["Upload music for airplay tracking", "https://home.mediabase.com/new-music-notification/"], ["FAQ & contacts", "https://www2.mediabase.com/mbapp/FAQ"]], contact: [["Support", "tel:+18777741076", "877-774-1076"], ["Support email", "mailto:support@mediabase.com", "support@mediabase.com"], ["Music industry", "mailto:alissapollack@mediabase.com", "alissapollack@mediabase.com"]], person: PERSON.mediabase }
   ];
-  function loadReg() {
-    var d = { pro: "BMI", checks: {} };
-    try {
-      var s = JSON.parse(localStorage.getItem(REG_KEY));
-      if (s && typeof s === "object") {
-        if (s.pro === "BMI" || s.pro === "ASCAP") d.pro = s.pro;
-        if (s.checks && typeof s.checks === "object") d.checks = s.checks;
-      }
-    } catch (e) {}
+  function contactLines(contact) {
+    var c = el("div", "reg-contact");
+    contact.forEach(function (k) { var s = el("span", "c-line"); s.appendChild(document.createTextNode(k[0] + ": ")); s.appendChild(extLink(k[1], k[2])); c.appendChild(s); });
+    return c;
+  }
+  function personLine(p) {
+    var d = el("div", "reg-person");
+    d.appendChild(el("span", "c-label", "Key contact: "));
+    var who = p.name ? p.name + (p.title ? " · " + p.title : "") + " — " : "";
+    if (p.kind === "person") {
+      d.appendChild(document.createTextNode(who));
+      d.appendChild(extLink(p.url, "LinkedIn ↗"));
+    } else {
+      d.appendChild(document.createTextNode(who));
+      d.appendChild(extLink(p.url, p.label + " ↗"));
+      d.appendChild(el("span", "c-note", " (personal profile not verified)"));
+    }
     return d;
   }
-  var reg = loadReg();
-  function saveReg() { try { localStorage.setItem(REG_KEY, JSON.stringify(reg)); } catch (e) {} }
-  function extLink(href, text) { var x = el("a", null, text); x.href = href; if (/^https?:/.test(href)) { x.target = "_blank"; x.rel = "noopener"; } x.addEventListener("click", function (e) { e.stopPropagation(); }); return x; }
-
   function renderProDetail() {
     var box = $("pro-detail"); if (!box) return;
-    var p = PROS[reg.pro];
+    var p = PROS[A().reg.pro];
     box.textContent = "";
     box.appendChild(el("strong", null, p.name + " selected"));
     box.appendChild(el("span", "c-note", " · " + p.note));
     var links = el("div", "reg-links");
     p.links.forEach(function (l) { links.appendChild(extLink(l[1], l[0] + " ↗")); });
     box.appendChild(links);
-    var c = el("div", "reg-contact");
-    p.contact.forEach(function (k) { var s = el("span", "c-line"); s.appendChild(document.createTextNode(k[0] + ": ")); s.appendChild(extLink(k[1], k[2])); c.appendChild(s); });
-    box.appendChild(c);
+    box.appendChild(contactLines(p.contact));
+    box.appendChild(personLine(p.person));
   }
   function syncProPills() {
     var pills = $("pro-pills"); if (!pills) return;
     Array.prototype.forEach.call(pills.querySelectorAll(".pill"), function (b) {
-      var on = b.getAttribute("data-pro") === reg.pro;
+      var on = b.getAttribute("data-pro") === A().reg.pro;
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
   function updateRegProgress() {
-    var done = REGS.filter(function (r) { return reg.checks[r.id]; }).length;
+    var checks = A().reg.checks;
+    var done = REGS.filter(function (r) { return checks[r.id]; }).length;
     $("reg-progress").textContent = done + " of " + REGS.length + " registered";
     $("reg-bar").style.width = (done / REGS.length * 100) + "%";
   }
   function renderRegs() {
     var ul = $("reg-checklist"); if (!ul) return;
+    var reg = A().reg;
     ul.textContent = "";
     REGS.forEach(function (r) {
       var li = el("li", reg.checks[r.id] ? "done" : "");
       var label = el("label");
       var cb = el("input"); cb.type = "checkbox"; cb.checked = !!reg.checks[r.id];
-      cb.addEventListener("change", function () { reg.checks[r.id] = cb.checked; saveReg(); li.classList.toggle("done", cb.checked); updateRegProgress(); });
+      cb.addEventListener("change", function () { reg.checks[r.id] = cb.checked; save(); li.classList.toggle("done", cb.checked); updateRegProgress(); });
       label.appendChild(cb);
       var body = el("div", "ck-text reg-body");
       var title = r.pro ? "PRO Registration (" + reg.pro + ")" : r.title;
-      var t = el("div", "reg-title", title); if (r.pro) t.id = "reg-pro-title";
-      body.appendChild(t);
+      body.appendChild(el("div", "reg-title", title));
       body.appendChild(el("div", "reg-desc", r.desc));
       var links = r.pro ? PROS[reg.pro].links : r.links;
       var contact = r.pro ? PROS[reg.pro].contact : r.contact;
-      var lw = el("div", "reg-links"); if (r.pro) lw.id = "reg-pro-links";
+      var person = r.pro ? PROS[reg.pro].person : r.person;
+      var lw = el("div", "reg-links");
       links.forEach(function (l) { lw.appendChild(extLink(l[1], l[0] + " ↗")); });
       body.appendChild(lw);
-      if (contact.length) {
-        var cw = el("div", "reg-contact"); if (r.pro) cw.id = "reg-pro-contact";
-        contact.forEach(function (k) { var s = el("span", "c-line"); s.appendChild(document.createTextNode(k[0] + ": ")); s.appendChild(extLink(k[1], k[2])); cw.appendChild(s); });
-        body.appendChild(cw);
-      }
+      if (contact.length) body.appendChild(contactLines(contact));
+      if (person) body.appendChild(personLine(person));
       label.appendChild(body);
       li.appendChild(label);
       ul.appendChild(li);
     });
     updateRegProgress();
   }
-  function setPro(p) {
-    reg.pro = p; saveReg(); syncProPills(); renderProDetail();
-    var t = $("reg-pro-title"); if (t) t.textContent = "PRO Registration (" + p + ")";
-    var lw = $("reg-pro-links");
-    if (lw) { lw.textContent = ""; PROS[p].links.forEach(function (l) { lw.appendChild(extLink(l[1], l[0] + " ↗")); }); }
-    var cw = $("reg-pro-contact");
-    if (cw) { cw.textContent = ""; PROS[p].contact.forEach(function (k) { var s = el("span", "c-line"); s.appendChild(document.createTextNode(k[0] + ": ")); s.appendChild(extLink(k[1], k[2])); cw.appendChild(s); }); }
+  function renderRegHub() {
+    var a = A();
+    $("reg-act").textContent = a.name;
+    $("reg-single").textContent = a.single || "—";
+    var lx = $("lum-extra"); if (lx) { lx.textContent = ""; lx.appendChild(contactLines(REGS[0].contact)); lx.appendChild(personLine(PERSON.luminate)); }
+    syncProPills(); renderProDetail(); renderRegs();
   }
   if ($("pro-pills")) {
     Array.prototype.forEach.call($("pro-pills").querySelectorAll(".pill"), function (b) {
-      b.addEventListener("click", function () { setPro(b.getAttribute("data-pro")); });
+      b.addEventListener("click", function () { A().reg.pro = b.getAttribute("data-pro"); save(); renderRegHub(); });
     });
-    $("reset-registrations").addEventListener("click", function () { reg = { pro: "BMI", checks: {} }; saveReg(); syncProPills(); renderProDetail(); renderRegs(); });
-    syncProPills(); renderProDetail(); renderRegs();
   }
-  function syncRegSingle() { var s = $("reg-single"); if (s) s.textContent = state.single; }
-  syncRegSingle();
-  $("single").addEventListener("change", syncRegSingle);
+  $("reset-registrations").addEventListener("click", function () { var a = A(); a.reg = { pro: "BMI", checks: {} }; save(); renderRegHub(); });
+
+  // ---------- Release Products & Merch (per artist) ----------
+  var PRODUCT_GROUPS = [
+    { title: "Music Formats", items: [
+      { id: "cd", name: "CD", desc: "Physical compact discs" },
+      { id: "vinyl", name: "Vinyl", desc: "Vinyl records" },
+      { id: "cassette", name: "Cassette", desc: "Cassette tapes" },
+      { id: "digital", name: "Digital Download", desc: "MP3 / WAV downloads" } ] },
+    { title: "Apparel & Accessories", items: [
+      { id: "tshirts", name: "T-Shirts", desc: "Tour and release tees" },
+      { id: "shoes", name: "Shoes", desc: "Custom footwear" },
+      { id: "jewelry", name: "Jewelry", desc: "Custom and branded jewelry" } ] },
+    { title: "Wellness / Lifestyle", items: [
+      { id: "gummies", name: "Health Gummies", desc: "Private-label wellness gummies" } ] },
+    { title: "Personal Care", items: [
+      { id: "lotion", name: "Lotion", desc: "Branded lotion and skincare" },
+      { id: "perfume", name: "Perfume", desc: "Signature fragrance" } ] }
+  ];
+  var SUPPLIERS = [
+    { id: "sf-tunegooding", name: "Tune Gooding (CD · Vinyl · Digital Download)", site: "https://www.tunegoody.com/", siteLabel: "Tunegoody site ↗", desc: "Storefront for CDs, vinyl, cassettes and digital downloads. Verified spelling: Tunegoody (tunegoody.com); tunegooding.com does not resolve." },
+    { id: "sf-fourthwall", name: "Fourthwall", site: "https://fourthwall.com/", siteLabel: "Supplier site ↗", desc: "All-in-one $0/mo artist storefront and merch: T-shirts, hoodies, accessories and digital drops." },
+    { id: "sf-printify", name: "Printify", site: "https://printify.com/", siteLabel: "Supplier site ↗", desc: "$0/mo catalog of 2,000+ items: T-shirts, custom shoes, accessories, Pop-Up Store and TikTok Shop." },
+    { id: "sf-shineon", name: "ShineOn", site: "https://shineon.com/", siteLabel: "Supplier site ↗", desc: "On-demand bling and custom jewelry with branded packaging." },
+    { id: "sf-supliful", name: "Supliful", site: "https://supliful.com/", siteLabel: "Supplier site ↗", desc: "Zero-MOQ private-label health gummies, supplements and skincare/lotions." }
+  ];
+  var PRODUCT_TOTAL = PRODUCT_GROUPS.reduce(function (n, g) { return n + g.items.length; }, 0);
+
+  function buildRow(o) {
+    var li = el("li", "prod" + (o.checked ? " on" : ""));
+    var top = el("label", "prod-top");
+    var cb = el("input"); cb.type = "checkbox"; cb.checked = !!o.checked;
+    top.appendChild(cb);
+    var txt = el("span", "prod-name");
+    txt.appendChild(el("strong", null, o.name));
+    if (o.desc) txt.appendChild(el("span", "prod-desc", o.desc));
+    top.appendChild(txt);
+    li.appendChild(top);
+    var row = el("div", "prod-url");
+    var inp = el("input", "url-input"); inp.type = "url"; inp.inputMode = "url"; inp.autocomplete = "off"; inp.spellcheck = false;
+    inp.placeholder = o.placeholder || "https://… your store link";
+    inp.value = o.url || "";
+    inp.setAttribute("aria-label", o.name + " store link");
+    row.appendChild(inp);
+    var open = el("a", "open-link", "Open ↗"); open.target = "_blank"; open.rel = "noopener";
+    row.appendChild(open);
+    if (o.site) { var s = el("a", "site-link", o.siteLabel || "Site ↗"); s.href = o.site; s.target = "_blank"; s.rel = "noopener"; row.appendChild(s); }
+    if (o.onRemove) { var rm = el("button", "ghost subtle rm-btn", "Remove"); rm.type = "button"; rm.addEventListener("click", o.onRemove); row.appendChild(rm); }
+    li.appendChild(row);
+    function syncOpen() { var u = safeUrl(inp.value); if (u) { open.href = u; open.hidden = false; } else { open.removeAttribute("href"); open.hidden = true; } }
+    syncOpen();
+    cb.addEventListener("change", function () { li.classList.toggle("on", cb.checked); o.onCheck(cb.checked); });
+    inp.addEventListener("input", function () { o.onUrl(inp.value.trim()); syncOpen(); });
+    inp.addEventListener("change", function () {
+      var v = inp.value.trim();
+      if (v && !/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[^\s/]+\.[^\s/]+/.test(v)) { v = "https://" + v; inp.value = v; o.onUrl(v); syncOpen(); }
+    });
+    return li;
+  }
+  function renderProducts() {
+    var a = A();
+    $("prod-h").textContent = "Release Products & Merch — " + a.name;
+    var photo = $("prod-photo"), ph = $("prod-photo-ph");
+    photo.hidden = !a.isDefault; ph.hidden = a.isDefault;
+    if (!a.isDefault) ph.textContent = "Product showcase photo for " + a.name + " — coming soon. Add one once " + a.name + " has product samples.";
+    var P = a.products;
+    var root = $("prod-groups"); root.textContent = "";
+    function counter() {
+      var done = 0;
+      PRODUCT_GROUPS.forEach(function (g) { g.items.forEach(function (it) { if (P.checks[it.id]) done++; }); });
+      $("prod-counter").textContent = done + " of " + PRODUCT_TOTAL + " active";
+      $("prod-bar").style.width = (done / PRODUCT_TOTAL * 100) + "%";
+    }
+    var storeCount;
+    function storeCounter() {
+      var total = SUPPLIERS.length + a.stores.length, done = 0;
+      SUPPLIERS.forEach(function (s) { if (P.checks[s.id]) done++; });
+      a.stores.forEach(function (s) { if (s.checked) done++; });
+      storeCount.textContent = done + " of " + total + " storefronts active";
+    }
+    PRODUCT_GROUPS.forEach(function (g) {
+      var box = el("div", "prod-group");
+      box.appendChild(el("h3", null, g.title));
+      var ul = el("ul", "prod-list");
+      g.items.forEach(function (it) {
+        ul.appendChild(buildRow({ name: it.name, desc: it.desc, checked: P.checks[it.id], url: P.urls[it.id],
+          onCheck: function (v) { P.checks[it.id] = v; save(); counter(); },
+          onUrl: function (v) { P.urls[it.id] = v; save(); } }));
+      });
+      box.appendChild(ul);
+      root.appendChild(box);
+    });
+    // storefronts & dropship suppliers
+    var sbox = el("div", "prod-group storefronts");
+    var sh = el("div", "sf-head");
+    sh.appendChild(el("h3", null, "Storefronts & Dropship Suppliers"));
+    storeCount = el("span", "progress-txt"); sh.appendChild(storeCount);
+    sbox.appendChild(sh);
+    sbox.appendChild(el("p", "caption sf-cap", "Where this artist sells. Check a storefront once it is live and paste the artist's store link."));
+    var sul = el("ul", "prod-list");
+    SUPPLIERS.forEach(function (s) {
+      sul.appendChild(buildRow({ name: s.name, desc: s.desc, site: s.site, siteLabel: s.siteLabel, checked: P.checks[s.id], url: P.urls[s.id],
+        placeholder: "https://… this artist's " + s.name.split(" (")[0] + " store link",
+        onCheck: function (v) { P.checks[s.id] = v; save(); storeCounter(); },
+        onUrl: function (v) { P.urls[s.id] = v; save(); } }));
+    });
+    a.stores.forEach(function (s) {
+      sul.appendChild(buildRow({ name: s.name, desc: "Custom storefront", checked: s.checked, url: s.url, placeholder: "https://… store link",
+        onCheck: function (v) { s.checked = v; save(); storeCounter(); },
+        onUrl: function (v) { s.url = v; save(); },
+        onRemove: function () { a.stores = a.stores.filter(function (x) { return x.id !== s.id; }); save(); renderProducts(); } }));
+    });
+    sbox.appendChild(sul);
+    var addBtn = el("button", "add-btn", "+ Add Storefront"); addBtn.type = "button"; addBtn.setAttribute("aria-expanded", "false");
+    var form = el("form", "inline-form"); form.hidden = true; form.autocomplete = "off";
+    var grid = el("div", "form-grid");
+    var f1 = el("label", "field"); f1.appendChild(el("span", null, "Storefront name"));
+    var n = el("input"); n.type = "text"; n.maxLength = 60; n.placeholder = "e.g. Bandcamp, Discogs shop, Merchbar"; n.required = true; f1.appendChild(n);
+    var f2 = el("label", "field"); f2.appendChild(el("span", null, "Store link (optional)"));
+    var u = el("input"); u.type = "url"; u.placeholder = "https://…"; f2.appendChild(u);
+    grid.appendChild(f1); grid.appendChild(f2); form.appendChild(grid);
+    var act = el("div", "form-actions");
+    var go = el("button", "primary-btn", "Add storefront"); go.type = "submit";
+    var cancel = el("button", "ghost", "Cancel"); cancel.type = "button";
+    var msg = el("span", "form-msg"); msg.setAttribute("role", "alert");
+    act.appendChild(go); act.appendChild(cancel); act.appendChild(msg); form.appendChild(act);
+    addBtn.addEventListener("click", function () { form.hidden = !form.hidden; addBtn.setAttribute("aria-expanded", form.hidden ? "false" : "true"); if (!form.hidden) n.focus(); });
+    cancel.addEventListener("click", function () { form.hidden = true; addBtn.setAttribute("aria-expanded", "false"); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = n.value.replace(/\s+/g, " ").trim();
+      if (!name) { msg.textContent = "Please enter a storefront name."; return; }
+      var link = u.value.trim();
+      if (link && !/^[a-z][a-z0-9+.-]*:/i.test(link) && /^[^\s/]+\.[^\s/]+/.test(link)) link = "https://" + link;
+      a.stores.push({ id: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), name: name, url: link, checked: false });
+      save(); renderProducts();
+    });
+    sbox.appendChild(addBtn); sbox.appendChild(form);
+    root.appendChild(sbox);
+    counter(); storeCounter();
+  }
+
+  // ---------- render everything for the active artist ----------
+  function renderAll() {
+    renderArtistBar(); renderSetup(); renderKpis(); renderCalendar(); renderSchedule();
+    renderChecklist(); renderProducts(); renderRegHub();
+  }
+
+  renderAll();
+
+  // Make sure the muted loop keeps playing where autoplay is lenient
+  var v = document.querySelector("video");
+  if (v) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
 
   // ---- Live feed (Billboard Hot 100 Top 5 + MBW headline) from data/live-feed.json ----
-  function safeUrl(u) { return typeof u === "string" && /^https:\/\//.test(u) ? u : null; }
   function applyFeed(f) {
     if (!f || typeof f !== "object") return;
     var bb = f.billboard;
@@ -367,6 +699,4 @@
       .then(applyFeed)
       .catch(function () { /* keep HTML fallback */ });
   }
-
-
 })();
