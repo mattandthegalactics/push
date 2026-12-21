@@ -29,7 +29,22 @@
   var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var OWNER_CLASS = { "Artist": "artist", "Promo Team": "promo", "Radio": "radio" };
 
-  var state = { single: "Ghost Friend — AQ8, Eva D", release: "2027-02-19", owner: "All", month: null };
+  var STATE_KEY = "push-state-v1";
+  function loadState() {
+    var def = { single: "Ghost Friend — AQ8, Eva D", release: "2027-02-19", owner: "All", month: null };
+    try {
+      var saved = JSON.parse(localStorage.getItem(STATE_KEY));
+      if (saved && typeof saved === "object") {
+        if (saved.single) def.single = saved.single;
+        if (saved.release) def.release = saved.release;
+        if (saved.owner) def.owner = saved.owner;
+        if (saved.month) def.month = saved.month;
+      }
+    } catch (e) {}
+    return def;
+  }
+  function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+  var state = loadState();
 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -73,7 +88,7 @@
       b.type = "button";
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", ym === state.month ? "true" : "false");
-      b.addEventListener("click", function () { state.month = ym; renderCalendar(); });
+      b.addEventListener("click", function () { state.month = ym; saveState(); renderCalendar(); });
       wrap.appendChild(b);
     });
   }
@@ -154,16 +169,24 @@
 
   function renderAll() { renderKpis(); renderCalendar(); renderSchedule(); }
 
-  // Controls
-  $("single").addEventListener("change", function (e) { state.single = e.target.value; renderKpis(); renderSchedule(); });
-  $("release").addEventListener("change", function (e) { state.release = e.target.value; state.month = state.release.slice(0, 7); renderAll(); });
+  // Controls (persisted)
+  if (Array.prototype.some.call($("single").options, function (o) { return o.value === state.single; })) $("single").value = state.single;
+  if (Array.prototype.some.call($("release").options, function (o) { return o.value === state.release; })) $("release").value = state.release;
+  $("single").addEventListener("change", function (e) { state.single = e.target.value; saveState(); renderKpis(); renderSchedule(); });
+  $("release").addEventListener("change", function (e) { state.release = e.target.value; state.month = state.release.slice(0, 7); saveState(); renderAll(); });
   var pills = $("owner-pills").querySelectorAll(".pill");
+  function syncPills() {
+    Array.prototype.forEach.call(pills, function (x) {
+      var on = x.getAttribute("data-owner") === state.owner;
+      x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  syncPills();
   Array.prototype.forEach.call(pills, function (b) {
     b.addEventListener("click", function () {
       state.owner = b.getAttribute("data-owner");
-      Array.prototype.forEach.call(pills, function (x) {
-        var on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false");
-      });
+      syncPills();
+      saveState();
       renderCalendar(); renderSchedule();
     });
   });
@@ -199,7 +222,7 @@
   }
   $("reset-checklist").addEventListener("click", function () { checks = {}; saveChecks(checks); renderChecklist(); });
 
-  state.month = state.release.slice(0, 7);
+  if (!state.month) state.month = state.release.slice(0, 7);
   renderAll();
   renderChecklist();
 
