@@ -259,7 +259,7 @@
   }
   var reg = loadReg();
   function saveReg() { try { localStorage.setItem(REG_KEY, JSON.stringify(reg)); } catch (e) {} }
-  function extLink(href, text) { var x = el("a", null, text); x.href = href; if (/^https?:/.test(href)) { x.target = "_blank"; x.rel = "noopener"; } return x; }
+  function extLink(href, text) { var x = el("a", null, text); x.href = href; if (/^https?:/.test(href)) { x.target = "_blank"; x.rel = "noopener"; } x.addEventListener("click", function (e) { e.stopPropagation(); }); return x; }
 
   function renderProDetail() {
     var box = $("pro-detail"); if (!box) return;
