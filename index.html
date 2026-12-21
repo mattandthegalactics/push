@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push — Billboard &amp; Release Promotion Tracker · MagicTours / THEALIENZ</title>
+<meta name="description" content="PUSH PROFESSIONAL by MagicTours: countdown schedule, daily viral loop, and radio promotion tracker for THEALIENZ / AQ8 / Gemini / Xenon.">
+<meta name="theme-color" content="#09090f">
+<meta property="og:title" content="Push — Billboard &amp; Release Promotion Tracker">
+<meta property="og:description" content="PUSH PROFESSIONAL · By MagicTours · THEALIENZ">
+<meta property="og:image" content="assets/push-thealienz-logo.jpg">
+<link rel="icon" href="assets/gemini-player-thumb.jpg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+
+  <header class="hero">
+    <img src="assets/push-thealienz-logo.jpg" width="1280" height="720" alt="PUSH — PUSH PROFESSIONAL banner for THEALIENZ, AQ8, Gemini and Xenon with a By MagicTours logo mark in the bottom-right corner">
+  </header>
+
+  <section class="card" id="now-playing" aria-labelledby="np-h">
+    <h2 id="np-h">Now Playing — Summer Is Over (Gemini)</h2>
+    <p class="caption">Press play to hear the full track right here, or jump to Spotify for Ghost Friend.</p>
+    <div class="player">
+      <img class="thumb" src="assets/gemini-player-thumb.jpg" width="72" height="72" alt="Mini portrait of Gemini of THEALIENZ">
+      <div class="player-body">
+        <div class="track-title">Summer Is Over — Gemini · THEALIENZ (3:54)</div>
+        <audio controls preload="metadata" src="assets/summer-is-over-gemini.mp3">Your browser does not support audio playback.</audio>
+      </div>
+    </div>
+    <a class="spotify" href="https://open.spotify.com/album/64rjnBQWn0sfYLskfFQ7SR" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1db954"/><path d="M6.5 9.2c3.6-1 7.6-.7 10.8 1M7 12.4c3-.8 6.2-.5 9 1M7.6 15.3c2.5-.6 5-.4 7.4.8" fill="none" stroke="#09090f" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Also on Spotify: Ghost Friend — AQ8, Eva D (3:30)</span>
+      <span class="arrow" aria-hidden="true">↗</span>
+    </a>
+  </section>
+
+  <section class="card" id="visuals" aria-labelledby="vis-h">
+    <h2 id="vis-h">THEALIENZ Visual Energy</h2>
+    <p class="caption">The look and feel of the launch: Gemini of THEALIENZ, built to keep every artist pushing their song fired up.</p>
+    <figure class="wide">
+      <img src="assets/gemini-guitar-hero.jpg" width="1280" height="720" loading="lazy" alt="Gemini holding a red Ibanez electric guitar on a crimson and violet concert stage under spotlights">
+      <figcaption>Gemini · Stage Presence</figcaption>
+    </figure>
+    <div class="grid3">
+      <figure>
+        <img src="assets/gemini-goggles-studio.jpg" width="864" height="1152" loading="lazy" alt="Gemini in a pink top holding steampunk goggles at her collar, outlined in neon cyan and magenta light">
+        <figcaption>Sci-Fi Studio</figcaption>
+      </figure>
+      <figure>
+        <video src="assets/gemini-portrait-loop.mp4" poster="assets/gemini-profile-editorial.jpg" width="816" height="1104" autoplay loop muted playsinline preload="metadata" aria-label="Animated living portrait of Gemini turning toward the camera with a warm smile and looking back under golden-hour studio light"></video>
+        <figcaption>Editorial Press · Live Portrait</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/gemini-vibe-twilight.jpg" width="864" height="1152" loading="lazy" alt="Gemini with eyes closed and a hand by her hair against a violet and gold twilight coastline">
+        <figcaption>Coastline Vibe</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" id="setup" aria-labelledby="setup-h">
+    <h2 id="setup-h">Campaign Setup</h2>
+    <p class="caption">Pick your lead single and target Friday release date to calculate every deadline automatically.</p>
+    <p class="lede">Every milestone below locks onto Billboard's Friday–Thursday Luminate tracking week. Starting January 1, 2027, Billboard narrows its paid-to-free streaming ratio to 1:1.5 and brings YouTube data back—making daily vertical clips plus a coordinated Friday–Thursday iTunes and streaming push the fastest indie path to charting.</p>
+    <div class="controls">
+      <label class="field"><span>Lead single</span>
+        <select id="single">
+          <option value="Summer Is Over — Gemini">Summer Is Over — Gemini</option>
+          <option value="Ghost Friend — AQ8, Eva D" selected>Ghost Friend — AQ8, Eva D</option>
+          <option value="Roller Blade (Dark Wave)">Roller Blade (Dark Wave)</option>
+          <option value="Luna">Luna</option>
+          <option value="Starseed">Starseed</option>
+        </select>
+      </label>
+      <label class="field"><span>Target release Friday</span>
+        <select id="release">
+          <option value="2027-02-19" selected>Fri, Feb 19, 2027 (Post-break sweet spot)</option>
+          <option value="2027-02-26">Fri, Feb 26, 2027</option>
+          <option value="2027-03-05">Fri, Mar 5, 2027</option>
+          <option value="2027-03-12">Fri, Mar 12, 2027</option>
+        </select>
+      </label>
+      <div class="field"><span>Owner filter</span>
+        <div class="pills" id="owner-pills" role="group" aria-label="Owner filter">
+          <button type="button" class="pill active" data-owner="All" aria-pressed="true">All</button>
+          <button type="button" class="pill" data-owner="Artist" aria-pressed="false">Artist</button>
+          <button type="button" class="pill" data-owner="Promo Team" aria-pressed="false">Promo Team</button>
+          <button type="button" class="pill" data-owner="Radio" aria-pressed="false">Radio</button>
+        </div>
+      </div>
+    </div>
+    <div class="kpis" id="kpis" aria-live="polite">
+      <div class="kpi"><div class="kpi-label">Lead Single</div><div class="kpi-value" id="kpi-single"></div><div class="kpi-detail">THEALIENZ / AQ8</div></div>
+      <div class="kpi"><div class="kpi-label">Distributor Upload</div><div class="kpi-value" id="kpi-upload"></div><div class="kpi-detail">T-28d · ISRC + Luminate</div></div>
+      <div class="kpi"><div class="kpi-label">Spotify Pitch Cutoff</div><div class="kpi-value" id="kpi-pitch"></div><div class="kpi-detail">T-14d · Daily clips start</div></div>
+      <div class="kpi"><div class="kpi-label">Luminate Chart Week</div><div class="kpi-value" id="kpi-week"></div><div class="kpi-detail">Fri–Thu tracking window</div></div>
+    </div>
+  </section>
+
+  <section class="card" id="calendar" aria-labelledby="cal-h">
+    <div class="card-head">
+      <div>
+        <h2 id="cal-h">Promotion Calendar</h2>
+        <p class="caption">Switch months to inspect every artist, promo-team, and radio deadline.</p>
+      </div>
+      <div class="pills" id="month-tabs" role="tablist" aria-label="Month"></div>
+    </div>
+    <div id="calendar-grid"></div>
+    <div class="legend">
+      <span><i class="dot artist"></i>Artist</span>
+      <span><i class="dot promo"></i>Promo Team</span>
+      <span><i class="dot radio"></i>Radio</span>
+    </div>
+  </section>
+
+  <section class="card" id="schedule" aria-labelledby="sch-h">
+    <h2 id="sch-h">Countdown Action Schedule</h2>
+    <p class="caption" id="schedule-caption"></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Timing</th><th>Owner</th><th>Milestone</th><th>Action &amp; Deliverable</th></tr></thead>
+        <tbody id="schedule-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="loop" aria-labelledby="loop-h">
+    <h2 id="loop-h">The Daily Viral Loop (Near-$0 Playbook)</h2>
+    <p class="caption">Modeled on Artemas ('i like the way you kiss me', #12 Hot 100), Oliver Anthony (#1), and Season 25 (2026).</p>
+    <ol class="steps">
+      <li><div><h3>Post 1 vertical clip every single day (TikTok, Reels, YouTube Shorts)</h3><p>30 posts/month = 30 algorithm tests. Film 3–4 visual angles of AQ8 in full look (Venice Beach Boardwalk, LA open mics, studio) over the exact same 12–15 second chorus hook.</p></div></li>
+      <li><div><h3>Turn comments into video replies</h3><p>Answer questions about the sci-fi look, alien lore, or synth hook with 20-second video replies to keep engagement loops climbing.</p></div></li>
+      <li><div><h3>Concentrate all fan buying into Release Friday–Thursday</h3><p>Ask fans to stream on Spotify &amp; Official YouTube AND purchase the $0.99 track on iTunes during those 7 days—concentrated downloads are the fastest indie route onto Digital Song Sales and genre charts.</p></div></li>
+      <li><div><h3>Scale only the clip that pops</h3><p>Once a clip shows strong shares or other creators start using the sound, put targeted ad spend behind that winner and layer in commercial radio.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="card" id="readiness" aria-labelledby="rdy-h">
+    <div class="card-head">
+      <div>
+        <h2 id="rdy-h">Launch Readiness Checklist</h2>
+        <p class="caption">Check items off as you go — progress is saved in this browser.</p>
+      </div>
+      <div class="progress-txt" id="progress-txt"></div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+    <ul class="checklist" id="checklist"></ul>
+    <button type="button" class="ghost" id="reset-checklist">Reset checklist</button>
+  </section>
+
+  <section class="card" id="radio" aria-labelledby="radio-h">
+    <h2 id="radio-h">College &amp; Indie Radio Promo Roster</h2>
+    <p class="caption">Benchmark firms comparable to Planetary Group. Avoid anyone guaranteeing spins or chart spots (payola is illegal).</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Firm</th><th>Location</th><th>Formats</th><th>Pricing / Notes</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Firm"><strong>Planetary Group</strong></td><td data-label="Location">Los Angeles, CA</td><td data-label="Formats">College (NACC) &amp; specialty</td><td data-label="Pricing / Notes">Quote-only (~$300/wk college cited in 2024 interview)</td></tr>
+          <tr><td data-label="Firm"><strong>Loggins Promotion</strong></td><td data-label="Location">Harbor City, LA</td><td data-label="Formats">Commercial &amp; college</td><td data-label="Pricing / Notes">Quote-only (indie discounts, free review)</td></tr>
+          <tr><td data-label="Firm"><strong>Pirate!</strong></td><td data-label="Location">New York &amp; Boston</td><td data-label="Formats">College, non-comm, alt specialty</td><td data-label="Pricing / Notes">Quote-only</td></tr>
+          <tr><td data-label="Firm"><strong>Terrorbird Media</strong></td><td data-label="Location">NY, LA, Chicago, London</td><td data-label="Formats">College, non-comm, AAA, specialty</td><td data-label="Pricing / Notes">Quote-only</td></tr>
+          <tr><td data-label="Firm"><strong>The Frontside Group</strong></td><td data-label="Location">New York &amp; Vancouver</td><td data-label="Formats">College radio</td><td data-label="Pricing / Notes">Reported $500 / 4 wks (confirm directly)</td></tr>
+          <tr><td data-label="Firm"><strong>Twin Vision</strong></td><td data-label="Location">US-wide</td><td data-label="Formats">College, AAA, Americana</td><td data-label="Pricing / Notes">Reported ~$200/wk single, 4-wk min (confirm)</td></tr>
+          <tr><td data-label="Firm"><strong>Powderfinger Promotions</strong></td><td data-label="Location">US-wide</td><td data-label="Formats">College (~400 contacts)</td><td data-label="Pricing / Notes">Quote-only (4-wk min, digital singles)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="foot-main">PUSH PROFESSIONAL · By MagicTours · THEALIENZ / AQ8 / GEMINI / XENON</div>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
