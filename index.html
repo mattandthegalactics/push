@@ -10,7 +10,7 @@
 <meta property="og:description" content="PUSH PROFESSIONAL · By MagicTours · THEALIENZ">
 <meta property="og:image" content="assets/push-thealienz-logo.jpg?v=2">
 <link rel="icon" href="assets/gemini-player-thumb.jpg">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <main class="wrap">
@@ -124,6 +124,18 @@
       </div>
       <div class="form-actions"><button type="submit" class="primary-btn">Add single</button><button type="button" class="ghost" id="single-cancel">Cancel</button></div>
     </form>
+    <div class="id-fields" id="id-fields">
+      <div class="id-row" id="isrc-row">
+        <label class="id-check"><input type="checkbox" id="isrc-check"><span>ISRC assigned</span></label>
+        <label class="field id-input"><span>ISRC Number</span><input type="text" id="isrc-input" maxlength="20" autocomplete="off" spellcheck="false" placeholder="e.g. US-XXX-26-00001"></label>
+      </div>
+      <div class="id-row" id="sc-row">
+        <label class="id-check"><input type="checkbox" id="sc-check"><span>Live on SoundCloud</span></label>
+        <label class="field id-input"><span>SoundCloud Link</span><input type="url" id="sc-input" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://soundcloud.com/…"></label>
+        <a class="open-link" id="sc-open" target="_blank" rel="noopener" hidden>Open ↗</a>
+      </div>
+      <p class="dist-note">Distribution flow: Upload to SoundCloud for Artists → get ISRC → push to Spotify, Amazon &amp; all DSPs (credited under AQ8).</p>
+    </div>
     <div class="kpis" id="kpis" aria-live="polite">
       <div class="kpi"><div class="kpi-label">Lead Single</div><div class="kpi-value" id="kpi-single"></div><div class="kpi-detail" id="kpi-single-sub">THEALIENZ / AQ8</div></div>
       <div class="kpi"><div class="kpi-label">Distributor Upload</div><div class="kpi-value" id="kpi-upload"></div><div class="kpi-detail">T-28d · ISRC + Luminate</div></div>
@@ -235,6 +247,78 @@
       <div class="prod-photo-ph" id="prod-photo-ph" hidden></div>
       <div class="prod-groups" id="prod-groups"></div>
     </div>
+    <div id="sf-sales" class="sf-sales"></div>
+  </section>
+
+  <section class="card" id="media" aria-labelledby="media-h">
+    <div class="card-head">
+      <div>
+        <h2 id="media-h">Cinema &amp; Media Appearances</h2>
+        <p class="caption">Schedule movies, interview shows, YouTube interviews and radio interviews for this artist. Click a booking on the calendar or its checkbox to mark it done — saved per artist in this browser.</p>
+      </div>
+      <div class="progress-txt" id="media-counter" aria-live="polite"></div>
+    </div>
+    <form class="inline-form sched-form" id="media-form" autocomplete="off" novalidate>
+      <div class="sched-grid media-grid">
+        <label class="field wide-field"><span>Show / Project Title</span><input type="text" id="media-title" maxlength="120" placeholder="e.g. Late Night interview, Indie film cameo"></label>
+        <label class="field"><span>Category</span><select id="media-cat"><option>Movies / Film</option><option>Interview Show</option><option>YouTube Interview</option><option>Radio Interview</option></select></label>
+        <label class="field"><span>Date</span><input type="date" id="media-date"></label>
+        <label class="field"><span>Time (optional)</span><input type="text" id="media-time" maxlength="40" placeholder="e.g. 2:00 PM PT"></label>
+        <label class="field"><span>Outlet / Link (optional)</span><input type="url" id="media-url" inputmode="url" placeholder="https://…"></label>
+      </div>
+      <div class="form-actions"><button type="submit" class="primary-btn" id="media-add">Schedule Appearance</button><span class="form-msg" id="media-msg" role="status"></span></div>
+    </form>
+    <div class="media-toolbar">
+      <div class="pills" id="media-filters" role="group" aria-label="Filter appearances by category"></div>
+      <div class="media-nav">
+        <button type="button" class="ghost" id="media-prev" aria-label="Previous month">‹ Prev</button>
+        <strong id="media-month-label" aria-live="polite"></strong>
+        <button type="button" class="ghost" id="media-next" aria-label="Next month">Next ›</button>
+      </div>
+    </div>
+    <div id="media-cal"></div>
+    <div class="sales-legend media-legend" id="media-legend"></div>
+    <h3 class="list-head">Scheduled Appearances</h3>
+    <ul class="media-list" id="media-list"></ul>
+  </section>
+
+  <section class="card" id="shows" aria-labelledby="shows-h">
+    <div class="card-head">
+      <div>
+        <h2 id="shows-h">Live Shows &amp; Ticketing</h2>
+        <p class="caption">Track this artist's local and large-venue shows, expected audience and ticket links — saved per artist in this browser.</p>
+      </div>
+    </div>
+    <form class="inline-form sched-form" id="show-form" autocomplete="off" novalidate>
+      <div class="sched-grid show-grid">
+        <label class="field"><span>Venue Name</span><input type="text" id="show-venue" maxlength="120" placeholder="e.g. The Mint"></label>
+        <label class="field"><span>Venue Size</span><select id="show-size"><option>Local Venue</option><option>Large Venue</option></select></label>
+        <label class="field"><span>City</span><input type="text" id="show-city" maxlength="80" placeholder="e.g. Los Angeles"></label>
+        <label class="field"><span>Date</span><input type="date" id="show-date"></label>
+        <label class="field"><span>Expected Audience</span><input type="number" id="show-audience" min="0" step="1" inputmode="numeric" placeholder="e.g. 150"></label>
+        <label class="field"><span>Ticket Link (optional)</span><input type="url" id="show-url" inputmode="url" placeholder="https://…"></label>
+      </div>
+      <div class="form-actions"><button type="submit" class="primary-btn" id="show-add">Add Show</button><span class="form-msg" id="show-msg" role="status"></span></div>
+    </form>
+    <div class="sales-kpis show-kpis" id="show-kpis"></div>
+    <h3 class="list-head">Shows</h3>
+    <ul class="media-list" id="show-list"></ul>
+
+    <h3 class="list-head vendors-head">Easy Online Ticket Vendors</h3>
+    <p class="caption">Curated reference list so you can compare and pick a ticketing vendor right here. Fees are the ones each vendor publishes and can change — confirm on the vendor's site before selling.</p>
+    <h4 class="vendor-group vg-small">Small-Format / Local Shows</h4>
+    <div class="vendor-grid">
+      <a class="vendor-card" href="https://www.eventbrite.com/" target="_blank" rel="noopener"><strong>Eventbrite ↗</strong><span class="vendor-best">Best for: local DIY shows, listening parties, fan meetups</span><span class="vendor-note">Self-serve event pages with built-in discovery. US organizer pricing lists a 3.7% + $1.79 service fee per ticket plus 2.9% payment processing per order; free events are free.</span></a>
+      <a class="vendor-card" href="https://www.ticketleap.com/" target="_blank" rel="noopener"><strong>Ticketleap ↗</strong><span class="vendor-best">Best for: small independent shows and community events</span><span class="vendor-note">Simple self-serve ticketing. Publishes $1 + 2% of the ticket price plus a 3% online transaction fee per order (flat $0.49 for tickets $5 and under); free to the organizer if buyers cover fees.</span></a>
+      <a class="vendor-card" href="https://luma.com/" target="_blank" rel="noopener"><strong>Luma ↗</strong><span class="vendor-best">Best for: intimate showcases, pop-ups and RSVP-style events</span><span class="vendor-note">Fast event pages with guest lists and reminders. Free events are free; paid tickets carry a 5% platform fee on the free plan plus Stripe processing fees.</span></a>
+    </div>
+    <h4 class="vendor-group vg-large">Large-Format Live Performances</h4>
+    <div class="vendor-grid">
+      <a class="vendor-card" href="https://dice.fm/" target="_blank" rel="noopener"><strong>DICE ↗</strong><span class="vendor-best">Best for: music clubs, concert halls and larger gigs</span><span class="vendor-note">Music-first ticketing app popular with clubs and promoters. DICE says its booking fee is built into the advertised price, with no surprise fees at checkout; venues/promoters usually onboard.</span></a>
+      <a class="vendor-card" href="https://www.tixr.com/" target="_blank" rel="noopener"><strong>Tixr ↗</strong><span class="vendor-best">Best for: larger venues, festivals and premium packages</span><span class="vendor-note">Ticketing and fan-commerce platform used by concerts, festivals and venues; supports tickets, VIP packages and merch in one checkout. Organizer pricing is arranged with Tixr.</span></a>
+      <a class="vendor-card" href="https://www.seetickets.us/" target="_blank" rel="noopener"><strong>See Tickets ↗</strong><span class="vendor-best">Best for: larger venues, theaters and tours</span><span class="vendor-note">Established ticketing company for concerts and live events (US site now part of Eventim). Works with venues and promoters; fees are set per venue/promoter agreement.</span></a>
+      <a class="vendor-card" href="https://artists.bandsintown.com/" target="_blank" rel="noopener"><strong>Bandsintown for Artists ↗</strong><span class="vendor-best">Best for: cross-tier tour listings, ticket links and fan alerts</span><span class="vendor-note">Free for artists. Publish tour dates for small and large shows, attach ticket links from any vendor, and notify fans who track the artist.</span></a>
+    </div>
   </section>
 
   <section class="card" id="software" aria-labelledby="sw-h">
@@ -259,16 +343,20 @@
         <div class="sw-links">
           <a class="sw-btn" href="https://www.capcut.com/" target="_blank" rel="noopener">Open CapCut ↗</a>
           <a href="https://clipchamp.com/en/" target="_blank" rel="noopener">Alt: Microsoft Clipchamp ↗</a>
+          <span class="sw-text-item"><strong>Facebook Muse</strong> — Splits &amp; formats artist videos directly for Facebook Page posting</span>
         </div>
       </article>
       <article class="sw-card">
         <div class="sw-step">3 · Stems</div>
         <h3>Free Stem Splitter</h3>
-        <p>BandLab Splitter separates any song into vocals, drums, bass and other instruments. Ultimate Vocal Remover (UVR5) is the free open-source desktop option.</p>
-        <p class="sw-free"><strong>Free:</strong> BandLab Splitter is free (the guitar stem needs BandLab Membership); UVR5 is free and open source.</p>
+        <p>Fadr splits a song into stems (vocals, drums, bass, instruments) online in the browser. BandLab Splitter also separates vocals, drums, bass and other instruments, and Ultimate Vocal Remover (UVR5) is the free open-source desktop option.</p>
+        <p class="sw-free"><strong>Free:</strong> Fadr Basic is free for life (unlimited stems as MP3; Fadr Plus is paid). BandLab Splitter is free (the guitar stem needs BandLab Membership); UVR5 is free and open source. Suno and Google Flow Music (Lyria 4) are listed alongside as extra options — Suno's advanced stem separation needs a paid Suno plan (Pro or Premier).</p>
         <div class="sw-links">
+          <a class="sw-btn" href="https://fadr.com/" target="_blank" rel="noopener">Open Fadr ↗</a>
           <a class="sw-btn" href="https://www.bandlab.com/splitter" target="_blank" rel="noopener">Open BandLab Splitter ↗</a>
           <a href="https://github.com/Anjok07/ultimatevocalremovergui" target="_blank" rel="noopener">Alt: UVR5 on GitHub ↗</a>
+          <a class="sw-btn sw-btn-alt" href="https://suno.com/" target="_blank" rel="noopener">Open Suno ↗</a>
+          <a class="sw-btn sw-btn-alt" href="https://www.flowmusic.app/" target="_blank" rel="noopener">Open Google Flow Music (Lyria 4) ↗</a>
         </div>
       </article>
       <article class="sw-card">
@@ -304,7 +392,7 @@
 
   <section class="card" id="registrations" aria-labelledby="reg-h">
     <h2 id="reg-h">Chart &amp; Rights Registration Hub (Luminate, BMI/ASCAP &amp; Essential Registrations)</h2>
-    <p class="caption">Active act: <strong id="reg-act">Gemini (of THEALIENZ)</strong> · Lead single: <strong id="reg-single">Sally — Gemini (Current Push · In Progress)</strong>. Any act can reuse this checklist — your PRO choice and progress are saved in this browser.</p>
+    <p class="caption">Active act: <strong id="reg-act">Gemini (of THEALIENZ)</strong> · Lead single: <strong id="reg-single">Sally — AQ8 feat. Gemini (Current Push · In Progress)</strong>. Any act can reuse this checklist — your PRO choice and progress are saved in this browser.</p>
 
     <div class="lum-feature">
       <div class="lum-badge">Official Billboard chart data partner</div>
@@ -341,6 +429,6 @@
     <div class="foot-main">PUSH PROFESSIONAL · By MagicTours · THEALIENZ / AQ8 / GEMINI / XENON</div>
   </footer>
 </main>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

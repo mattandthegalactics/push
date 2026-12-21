@@ -24,8 +24,9 @@
     { id: "reminders", text: "Calendar reminders set for every upload, pitch, clip-sprint and radio deadline", meta: "Promo Team" }
   ];
 
+  var OLD_SALLY = "Sally — Gemini (Current Push · In Progress)", NEW_SALLY = "Sally — AQ8 feat. Gemini (Current Push · In Progress)";
   var DEFAULT_SINGLES = [
-    "Sally — Gemini (Current Push · In Progress)",
+    "Sally — AQ8 feat. Gemini (Current Push · In Progress)",
     "Just Can Taste the Rain — Gemini (Next Up)",
     "Summer Is Over — Gemini",
     "Ghost Friend — AQ8, Eva D",
@@ -66,7 +67,17 @@
 
   function blankArtist(id, name, isDefault, pro) {
     return { id: id, name: name, isDefault: !!isDefault, singles: [], single: "", release: "2027-02-19", owner: "All", month: null,
-      readiness: {}, reg: { pro: pro === "ASCAP" ? "ASCAP" : "BMI", checks: {} }, milestones: {}, products: { checks: {}, urls: {} }, stores: [] };
+      readiness: {}, reg: { pro: pro === "ASCAP" ? "ASCAP" : "BMI", checks: {} }, milestones: {}, products: { checks: {}, urls: {} }, stores: [], sales: [], accounts: {}, media: [], mediaMonth: null, shows: [], ids: { isrc: "", isrcChecked: false, soundcloud: "", scChecked: false } };
+  }
+  var SALE_STORES = ["Fourthwall", "Supliful", "Printify", "ShineOn", "Tune Gooding", "Other"];
+  function normalizeSale(x) {
+    if (!isObj(x)) return null;
+    var units = Number(x.units), rev = Number(x.revenue);
+    if (typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null;
+    if (!isFinite(units) || units < 1 || !isFinite(rev) || rev < 0) return null;
+    return { id: typeof x.id === "string" && x.id ? x.id : "sale" + Math.random().toString(36).slice(2, 10),
+      store: SALE_STORES.indexOf(x.store) > -1 ? x.store : "Other", date: x.date, units: Math.round(units),
+      revenue: Math.round(rev * 100) / 100, note: typeof x.note === "string" ? x.note.slice(0, 80) : "", ts: typeof x.ts === "number" ? x.ts : 0 };
   }
   function normalizeArtist(a) {
     if (!isObj(a) || typeof a.id !== "string" || typeof a.name !== "string") return null;
@@ -81,6 +92,19 @@
     if (isObj(a.milestones)) b.milestones = a.milestones;
     if (isObj(a.products)) { if (isObj(a.products.checks)) b.products.checks = a.products.checks; if (isObj(a.products.urls)) b.products.urls = a.products.urls; }
     if (Array.isArray(a.stores)) b.stores = a.stores.filter(function (s) { return isObj(s) && typeof s.id === "string" && typeof s.name === "string"; }).map(function (s) { return { id: s.id, name: s.name, url: typeof s.url === "string" ? s.url : "", checked: !!s.checked }; });
+    if (Array.isArray(a.sales)) b.sales = a.sales.map(normalizeSale).filter(function (x) { return x; });
+    if (isObj(a.accounts)) ["sf-fourthwall", "sf-supliful"].forEach(function (k) { if (typeof a.accounts[k] === "string") b.accounts[k] = a.accounts[k].slice(0, 120); });
+    if (Array.isArray(a.media)) b.media = a.media.map(normalizeMedia).filter(function (x) { return x; });
+    if (typeof a.mediaMonth === "string" && /^\d{4}-\d{2}$/.test(a.mediaMonth)) b.mediaMonth = a.mediaMonth;
+    if (Array.isArray(a.shows)) b.shows = a.shows.map(normalizeShow).filter(function (x) { return x; });
+    if (isObj(a.ids)) {
+      if (typeof a.ids.isrc === "string") b.ids.isrc = a.ids.isrc.slice(0, 20);
+      if (typeof a.ids.soundcloud === "string") b.ids.soundcloud = a.ids.soundcloud.slice(0, 300);
+      b.ids.isrcChecked = !!a.ids.isrcChecked; b.ids.scChecked = !!a.ids.scChecked;
+    }
+    // credit update: releases go out under AQ8 feat. Gemini
+    b.singles = b.singles.map(function (x) { return x === OLD_SALLY ? NEW_SALLY : x; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
+    if (b.single === OLD_SALLY) b.single = NEW_SALLY;
     if (b.single && b.singles.indexOf(b.single) === -1) b.singles.push(b.single);
     return b;
   }
@@ -278,8 +302,28 @@
   }
 
   // ---------- Campaign Setup controls ----------
+  function renderIds() {
+    var a = A(), d = a.ids;
+    var ic = $("isrc-check"), ii = $("isrc-input"), sc = $("sc-check"), si = $("sc-input"), so = $("sc-open");
+    ic.checked = d.isrcChecked; sc.checked = d.scChecked;
+    if (document.activeElement !== ii) ii.value = d.isrc;
+    if (document.activeElement !== si) si.value = d.soundcloud;
+    $("isrc-row").classList.toggle("on", d.isrcChecked); $("sc-row").classList.toggle("on", d.scChecked);
+    var u = safeUrl(d.soundcloud);
+    if (u) { so.href = u; so.hidden = false; } else { so.removeAttribute("href"); so.hidden = true; }
+  }
+  $("isrc-check").addEventListener("change", function (e) { A().ids.isrcChecked = e.target.checked; save(); renderIds(); });
+  $("sc-check").addEventListener("change", function (e) { A().ids.scChecked = e.target.checked; save(); renderIds(); });
+  $("isrc-input").addEventListener("input", function (e) { A().ids.isrc = e.target.value.trim(); save(); });
+  $("sc-input").addEventListener("input", function (e) { A().ids.soundcloud = e.target.value.trim(); save(); renderIds(); });
+  $("sc-input").addEventListener("change", function (e) {
+    var v = e.target.value.trim();
+    if (v && !/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[^\s/]+\.[^\s/]+/.test(v)) { v = "https://" + v; e.target.value = v; A().ids.soundcloud = v; save(); renderIds(); }
+  });
+
   function renderSetup() {
     var a = A();
+    renderIds();
     var sel = $("single");
     sel.textContent = "";
     if (!a.single) { var ph = el("option", null, "— choose or add a single —"); ph.value = ""; ph.disabled = true; sel.appendChild(ph); }
@@ -516,6 +560,147 @@
   }
   $("reset-registrations").addEventListener("click", function () { var a = A(); a.reg = { pro: "BMI", checks: {} }; save(); renderRegHub(); });
 
+
+  // ---------- Store Sales Tracker & Chart (per artist) ----------
+  var STORE_COLORS = { "Fourthwall": "#22d3ee", "Supliful": "#ff2bd6", "Printify": "#a78bfa", "ShineOn": "#fbbf24", "Tune Gooding": "#fb923c", "Other": "#94a3b8" };
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function money(n) { return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function moneyShort(n) { return n >= 1000 ? "$" + (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function mdLabel(d) { var p = d.split("-"); return MONTHS[+p[1] - 1] + " " + (+p[2]); }
+  function newId(prefix) { return prefix + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+
+  function buildSalesPanel(a) {
+    var panel = el("div", "sales-panel"); panel.id = "sales-panel";
+    var head = el("div", "sf-head");
+    head.appendChild(el("h4", "sf-sub sales-sub", "Store Sales Tracker & Chart"));
+    var cnt = el("span", "progress-txt"); cnt.id = "sales-count"; head.appendChild(cnt);
+    panel.appendChild(head);
+    panel.appendChild(el("p", "caption sf-cap", "Log each sale for " + a.name + " as it comes in — the chart and totals update instantly and stay saved in this browser."));
+
+    var form = el("form", "sales-form"); form.id = "sales-form"; form.autocomplete = "off"; form.noValidate = true;
+    function field(label, input, cls) { var l = el("label", "field" + (cls ? " " + cls : "")); l.appendChild(el("span", null, label)); l.appendChild(input); return l; }
+    var sel = el("select"); sel.id = "sale-store";
+    SALE_STORES.forEach(function (sname) { var o = el("option", null, sname); o.value = sname; sel.appendChild(o); });
+    var dt = el("input"); dt.type = "date"; dt.id = "sale-date"; dt.value = todayIso();
+    var un = el("input"); un.type = "number"; un.id = "sale-units"; un.min = "1"; un.step = "1"; un.inputMode = "numeric"; un.placeholder = "1";
+    var rv = el("input"); rv.type = "number"; rv.id = "sale-revenue"; rv.min = "0"; rv.step = "0.01"; rv.inputMode = "decimal"; rv.placeholder = "0.00";
+    var nt = el("input"); nt.type = "text"; nt.id = "sale-note"; nt.maxLength = 80; nt.placeholder = "e.g. Logo Tee, Wellness Gummies";
+    form.appendChild(field("Store", sel));
+    form.appendChild(field("Date", dt));
+    form.appendChild(field("Units", un));
+    form.appendChild(field("Revenue ($)", rv));
+    form.appendChild(field("Note / Product (optional)", nt, "wide-field"));
+    var act = el("div", "sales-actions");
+    var go = el("button", "primary-btn", "Log Sale"); go.type = "submit"; go.id = "sale-log";
+    var msg = el("span", "form-msg"); msg.id = "sale-msg"; msg.setAttribute("role", "alert");
+    act.appendChild(go); act.appendChild(msg); form.appendChild(act);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var units = Number(un.value), rev = Number(rv.value);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dt.value)) { msg.textContent = "Pick a sale date."; return; }
+      if (un.value === "" || !isFinite(units) || units < 1 || Math.floor(units) !== units) { msg.textContent = "Units must be a whole number of 1 or more."; un.focus(); return; }
+      if (rv.value === "" || !isFinite(rev) || rev < 0) { msg.textContent = "Revenue must be $0 or more."; rv.focus(); return; }
+      a.sales.push({ id: newId("sale"), store: sel.value, date: dt.value, units: units, revenue: Math.round(rev * 100) / 100, note: nt.value.replace(/\s+/g, " ").trim(), ts: Date.now() });
+      save();
+      un.value = ""; rv.value = ""; nt.value = ""; msg.textContent = "";
+      renderSales(a);
+      msg.textContent = "Sale logged.";
+    });
+    panel.appendChild(form);
+
+    var kpis = el("div", "sales-kpis"); kpis.id = "sales-kpis"; panel.appendChild(kpis);
+    var chart = el("div", "sales-chart"); chart.id = "sales-chart"; panel.appendChild(chart);
+    var legend = el("div", "sales-legend"); legend.id = "sales-legend"; panel.appendChild(legend);
+    panel.appendChild(el("h5", "sales-log-head", "Sales Log"));
+    var log = el("ul", "sales-log"); log.id = "sales-log"; panel.appendChild(log);
+    setTimeout(function () { renderSales(a); }, 0);
+    return panel;
+  }
+
+  function salesSorted(a, newestFirst) {
+    var arr = a.sales.slice().sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : (x.ts - y.ts); });
+    return newestFirst ? arr.reverse() : arr;
+  }
+
+  function renderSales(a) {
+    if (!$("sales-kpis")) return;
+    var sales = a.sales;
+    $("sales-count").textContent = sales.length + (sales.length === 1 ? " sale logged" : " sales logged");
+    var tot = 0, units = 0, fw = 0, su = 0;
+    sales.forEach(function (s) { tot += s.revenue; units += s.units; if (s.store === "Fourthwall") fw += s.revenue; if (s.store === "Supliful") su += s.revenue; });
+    var k = $("sales-kpis"); k.textContent = "";
+    [["Total Revenue", money(tot), "k-total"], ["Total Units", String(units), "k-units"], ["Fourthwall", money(fw), "k-fw"], ["Supliful", money(su), "k-su"]].forEach(function (r) {
+      var c = el("div", "kpi-mini " + r[2]); c.appendChild(el("span", "kpi-mini-label", r[0])); c.appendChild(el("strong", "kpi-mini-val", r[1])); k.appendChild(c);
+    });
+
+    var chart = $("sales-chart"); chart.textContent = "";
+    var legend = $("sales-legend"); legend.textContent = "";
+    if (!sales.length) {
+      chart.appendChild(el("div", "sales-empty", "Log your first Fourthwall or Supliful sale to generate the live sales chart"));
+    } else {
+      var data = salesSorted(a, false);
+      var W = Math.max(320, chart.clientWidth || 480), H = 250;
+      var padL = 52, padR = 12, padT = 26, padB = 46;
+      var max = 0; data.forEach(function (s) { if (s.revenue > max) max = s.revenue; });
+      var niceMax = max <= 0 ? 1 : max * 1.15;
+      var plotW = W - padL - padR, plotH = H - padT - padB;
+      var slot = plotW / data.length, bw = Math.max(6, Math.min(46, slot * 0.62));
+      var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", height: H, role: "img", "aria-label": "Revenue by sale for " + a.name });
+      svg.setAttribute("class", "sales-svg");
+      for (var g = 0; g <= 4; g++) {
+        var val = niceMax * g / 4, y = padT + plotH - (plotH * g / 4);
+        svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: y, y2: y, stroke: "#25253a", "stroke-width": 1 }));
+        svg.appendChild(svgEl("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "#9a99b5", "font-size": 10 }, moneyShort(val)));
+      }
+      var labelEvery = Math.ceil(data.length / Math.max(1, Math.floor(plotW / 52)));
+      data.forEach(function (s, i) {
+        var h = niceMax ? (s.revenue / niceMax) * plotH : 0;
+        var x = padL + slot * i + (slot - bw) / 2, y = padT + plotH - h;
+        var color = STORE_COLORS[s.store] || STORE_COLORS.Other;
+        var rect = svgEl("rect", { x: x, y: y, width: bw, height: Math.max(h, s.revenue > 0 ? 1 : 0), rx: 4, fill: color, "fill-opacity": 0.85, stroke: color, "stroke-width": 1.2 });
+        rect.appendChild(svgEl("title", {}, s.store + " · " + s.date + " · " + s.units + " unit" + (s.units === 1 ? "" : "s") + " · " + money(s.revenue) + (s.note ? " · " + s.note : "")));
+        svg.appendChild(rect);
+        if (data.length <= 14 || i % labelEvery === 0) {
+          svg.appendChild(svgEl("text", { x: x + bw / 2, y: y - 7, "text-anchor": "middle", fill: "#ecebf6", "font-size": data.length > 10 ? 9 : 11, "font-weight": 700 }, moneyShort(s.revenue)));
+        }
+        if (i % labelEvery === 0) {
+          var t = svgEl("text", { x: x + bw / 2, y: padT + plotH + 16, "text-anchor": "middle", fill: "#9a99b5", "font-size": 10 }, mdLabel(s.date));
+          svg.appendChild(t);
+          svg.appendChild(svgEl("circle", { cx: x + bw / 2, cy: padT + plotH + 27, r: 3.5, fill: color }));
+        }
+      });
+      svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: padT + plotH, y2: padT + plotH, stroke: "#3a3a55", "stroke-width": 1.2 }));
+      chart.appendChild(svg);
+      var present = {}; sales.forEach(function (s) { present[s.store] = 1; });
+      SALE_STORES.forEach(function (sname) {
+        if (!present[sname] && sname !== "Fourthwall" && sname !== "Supliful") return;
+        var li = el("span", "legend-item"); var sw = el("span", "legend-swatch"); sw.style.background = STORE_COLORS[sname];
+        li.appendChild(sw); li.appendChild(document.createTextNode(sname)); legend.appendChild(li);
+      });
+    }
+
+    var log = $("sales-log"); log.textContent = "";
+    if (!sales.length) { log.appendChild(el("li", "sales-log-empty", "No sales logged yet for " + a.name + ".")); return; }
+    salesSorted(a, true).forEach(function (s) {
+      var li = el("li", "sale-row");
+      var badge = el("span", "store-badge", s.store); badge.style.borderColor = STORE_COLORS[s.store]; badge.style.color = STORE_COLORS[s.store];
+      li.appendChild(badge);
+      li.appendChild(el("span", "sale-date", s.date));
+      li.appendChild(el("span", "sale-note", s.note || "—"));
+      li.appendChild(el("span", "sale-units", s.units + (s.units === 1 ? " unit" : " units")));
+      li.appendChild(el("span", "sale-amt", money(s.revenue)));
+      var del = el("button", "sale-del", "×"); del.type = "button";
+      del.setAttribute("aria-label", "Delete " + s.store + " sale of " + money(s.revenue) + " on " + s.date);
+      del.title = "Delete this sale";
+      del.addEventListener("click", function () { a.sales = a.sales.filter(function (x) { return x.id !== s.id; }); save(); renderSales(a); });
+      li.appendChild(del);
+      log.appendChild(li);
+    });
+  }
+  var salesResizeTimer = null;
+  window.addEventListener("resize", function () { clearTimeout(salesResizeTimer); salesResizeTimer = setTimeout(function () { if (store) renderSales(A()); }, 150); });
+
   // ---------- Release Products & Merch (per artist) ----------
   var PRODUCT_GROUPS = [
     { title: "Music Formats", items: [
@@ -535,20 +720,22 @@
   ];
   var SUPPLIERS = [
     { id: "sf-tunegooding", name: "Tune Gooding (CD · Vinyl · Digital Download)", site: "https://www.tunegoody.com/", siteLabel: "Tunegoody site ↗", desc: "Storefront for CDs, vinyl, cassettes and digital downloads. Verified spelling: Tunegoody (tunegoody.com); tunegooding.com does not resolve." },
-    { id: "sf-fourthwall", name: "Fourthwall", site: "https://fourthwall.com/", siteLabel: "Supplier site ↗", desc: "All-in-one $0/mo artist storefront and merch: T-shirts, hoodies, accessories and digital drops." },
+    { id: "sf-fourthwall", name: "Fourthwall", preferred: true, signup: "https://fourthwall.com/signup", login: "https://admin.fourthwall.com/", site: "https://fourthwall.com/", siteLabel: "Supplier site ↗", desc: "All-in-one $0/mo artist storefront and merch: T-shirts, hoodies, accessories and digital drops." },
     { id: "sf-printify", name: "Printify", site: "https://printify.com/", siteLabel: "Supplier site ↗", desc: "$0/mo catalog of 2,000+ items: T-shirts, custom shoes, accessories, Pop-Up Store and TikTok Shop." },
     { id: "sf-shineon", name: "ShineOn", site: "https://shineon.com/", siteLabel: "Supplier site ↗", desc: "On-demand bling and custom jewelry with branded packaging." },
-    { id: "sf-supliful", name: "Supliful", site: "https://supliful.com/", siteLabel: "Supplier site ↗", desc: "Zero-MOQ private-label health gummies, supplements and skincare/lotions." }
+    { id: "sf-supliful", name: "Supliful", preferred: true, signup: "https://app.supliful.com/register", login: "https://app.supliful.com/login", site: "https://supliful.com/", siteLabel: "Supplier site ↗", desc: "Zero-MOQ private-label health gummies, supplements and skincare/lotions." }
   ];
   var PRODUCT_TOTAL = PRODUCT_GROUPS.reduce(function (n, g) { return n + g.items.length; }, 0);
 
   function buildRow(o) {
-    var li = el("li", "prod" + (o.checked ? " on" : ""));
+    var li = el("li", "prod" + (o.checked ? " on" : "") + (o.preferred ? " preferred pref-" + o.name.toLowerCase().replace(/[^a-z]/g, "") : ""));
     var top = el("label", "prod-top");
     var cb = el("input"); cb.type = "checkbox"; cb.checked = !!o.checked;
     top.appendChild(cb);
     var txt = el("span", "prod-name");
-    txt.appendChild(el("strong", null, o.name));
+    var nm = el("strong", null, o.name);
+    if (o.preferred) { nm.appendChild(document.createTextNode(" ")); nm.appendChild(el("span", "pref-badge", "Preferred")); }
+    txt.appendChild(nm);
     if (o.desc) txt.appendChild(el("span", "prod-desc", o.desc));
     top.appendChild(txt);
     li.appendChild(top);
@@ -561,6 +748,7 @@
     var open = el("a", "open-link", "Open ↗"); open.target = "_blank"; open.rel = "noopener";
     row.appendChild(open);
     if (o.site) { var s = el("a", "site-link", o.siteLabel || "Site ↗"); s.href = o.site; s.target = "_blank"; s.rel = "noopener"; row.appendChild(s); }
+    if (o.extra) li.appendChild(o.extra);
     if (o.onRemove) { var rm = el("button", "ghost subtle rm-btn", "Remove"); rm.type = "button"; rm.addEventListener("click", o.onRemove); row.appendChild(rm); }
     li.appendChild(row);
     function syncOpen() { var u = safeUrl(inp.value); if (u) { open.href = u; open.hidden = false; } else { open.removeAttribute("href"); open.hidden = true; } }
@@ -606,27 +794,62 @@
       box.appendChild(ul);
       root.appendChild(box);
     });
-    // storefronts & dropship suppliers
+    // storefronts & dropship suppliers + sales tracker (full width below the products layout)
+    var sfRoot = $("sf-sales"); sfRoot.textContent = "";
     var sbox = el("div", "prod-group storefronts");
     var sh = el("div", "sf-head");
-    sh.appendChild(el("h3", null, "Storefronts & Dropship Suppliers"));
+    sh.appendChild(el("h3", "commerce-title", "Store Commerce & Profit"));
     storeCount = el("span", "progress-txt"); sh.appendChild(storeCount);
     sbox.appendChild(sh);
-    sbox.appendChild(el("p", "caption sf-cap", "Where this artist sells. Check a storefront once it is live and paste the artist's store link."));
-    var sul = el("ul", "prod-list");
-    SUPPLIERS.forEach(function (s) {
-      sul.appendChild(buildRow({ name: s.name, desc: s.desc, site: s.site, siteLabel: s.siteLabel, checked: P.checks[s.id], url: P.urls[s.id],
-        placeholder: "https://… this artist's " + s.name.split(" (")[0] + " store link",
-        onCheck: function (v) { P.checks[s.id] = v; save(); storeCounter(); },
-        onUrl: function (v) { P.urls[s.id] = v; save(); } }));
+    sbox.appendChild(el("p", "caption sf-cap", "Storefronts & Dropship Suppliers — where this artist sells. Check a storefront once it is live and paste the artist's store link. Fourthwall and Supliful are the preferred stores; log their sales in the tracker beside them."));
+    function supplierById(sid) { var sp = null; SUPPLIERS.forEach(function (x) { if (x.id === sid) sp = x; }); return sp; }
+    function accountExtra(sp) {
+      var wrap = el("div", "acct-setup");
+      var btns = el("div", "acct-btns");
+      var su = el("a", "setup-btn", "Set up " + sp.name + " Account ↗"); su.href = sp.signup; su.target = "_blank"; su.rel = "noopener";
+      var lg = el("a", "login-btn", "Log in ↗"); lg.href = sp.login; lg.target = "_blank"; lg.rel = "noopener";
+      btns.appendChild(su); btns.appendChild(lg); wrap.appendChild(btns);
+      var lab = el("label", "acct-field");
+      lab.appendChild(el("span", null, "Account Email / Handle"));
+      var inp = el("input", "acct-input"); inp.type = "text"; inp.maxLength = 120; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.placeholder = "e.g. " + a.name.split(" (")[0].toLowerCase().replace(/[^a-z0-9]/g, "") + "@… or @" + a.name.split(" (")[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+      inp.value = a.accounts[sp.id] || "";
+      inp.setAttribute("aria-label", sp.name + " account email or handle for " + a.name);
+      inp.addEventListener("input", function () { a.accounts[sp.id] = inp.value.trim(); save(); });
+      lab.appendChild(inp); wrap.appendChild(lab);
+      return wrap;
+    }
+    function supplierRow(sid) {
+      var sp = supplierById(sid);
+      return buildRow({ name: sp.name, desc: sp.desc, site: sp.site, siteLabel: sp.siteLabel, preferred: sp.preferred, checked: P.checks[sp.id], url: P.urls[sp.id],
+        extra: sp.preferred ? accountExtra(sp) : null,
+        placeholder: "https://… this artist's " + sp.name.split(" (")[0] + " store link",
+        onCheck: function (v) { P.checks[sp.id] = v; save(); storeCounter(); },
+        onUrl: function (v) { P.urls[sp.id] = v; save(); } });
+    }
+    var topGrid = el("div", "sf-sales-grid");
+    var prefCol = el("div", "sf-pref");
+    prefCol.appendChild(el("h4", "sf-sub pref-sub", "Preferred Stores"));
+    var pul = el("ul", "prod-list");
+    pul.appendChild(supplierRow("sf-fourthwall"));
+    pul.appendChild(supplierRow("sf-supliful"));
+    prefCol.appendChild(pul);
+    prefCol.appendChild(el("p", "pw-note", "Keep passwords in your password manager or Cherish's encrypted vault — not in browser storage."));
+    topGrid.appendChild(prefCol);
+    topGrid.appendChild(buildSalesPanel(a));
+    sbox.appendChild(topGrid);
+
+    var addCol = el("div", "sf-additional");
+    addCol.appendChild(el("h4", "sf-sub", "Additional Storefronts"));
+    var sul = el("ul", "prod-list sf-add-list");
+    ["sf-printify", "sf-shineon", "sf-tunegooding"].forEach(function (sid) { sul.appendChild(supplierRow(sid)); });
+    a.stores.forEach(function (st) {
+      sul.appendChild(buildRow({ name: st.name, desc: "Custom storefront", checked: st.checked, url: st.url, placeholder: "https://… store link",
+        onCheck: function (v) { st.checked = v; save(); storeCounter(); },
+        onUrl: function (v) { st.url = v; save(); },
+        onRemove: function () { a.stores = a.stores.filter(function (x) { return x.id !== st.id; }); save(); renderProducts(); } }));
     });
-    a.stores.forEach(function (s) {
-      sul.appendChild(buildRow({ name: s.name, desc: "Custom storefront", checked: s.checked, url: s.url, placeholder: "https://… store link",
-        onCheck: function (v) { s.checked = v; save(); storeCounter(); },
-        onUrl: function (v) { s.url = v; save(); },
-        onRemove: function () { a.stores = a.stores.filter(function (x) { return x.id !== s.id; }); save(); renderProducts(); } }));
-    });
-    sbox.appendChild(sul);
+    addCol.appendChild(sul);
     var addBtn = el("button", "add-btn", "+ Add Storefront"); addBtn.type = "button"; addBtn.setAttribute("aria-expanded", "false");
     var form = el("form", "inline-form"); form.hidden = true; form.autocomplete = "off";
     var grid = el("div", "form-grid");
@@ -651,15 +874,205 @@
       a.stores.push({ id: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), name: name, url: link, checked: false });
       save(); renderProducts();
     });
-    sbox.appendChild(addBtn); sbox.appendChild(form);
-    root.appendChild(sbox);
+    addCol.appendChild(addBtn); addCol.appendChild(form);
+    sbox.appendChild(addCol);
+    sfRoot.appendChild(sbox);
     counter(); storeCounter();
   }
+
+
+  // ---------- Cinema & Media Appearances (per artist) ----------
+  var MEDIA_CATS = ["Movies / Film", "Interview Show", "YouTube Interview", "Radio Interview"];
+  var MEDIA_CLASS = { "Movies / Film": "mc-film", "Interview Show": "mc-show", "YouTube Interview": "mc-yt", "Radio Interview": "mc-radio" };
+  var mediaFilter = "All";
+  function normalizeMedia(x) {
+    if (!isObj(x) || typeof x.title !== "string" || !x.title.trim()) return null;
+    if (typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null;
+    return { id: typeof x.id === "string" && x.id ? x.id : newId("m"), title: x.title.slice(0, 120),
+      category: ["Movies / Film", "Interview Show", "YouTube Interview", "Radio Interview"].indexOf(x.category) > -1 ? x.category : "Interview Show", date: x.date,
+      time: typeof x.time === "string" ? x.time.slice(0, 40) : "", url: typeof x.url === "string" ? x.url : "", done: !!x.done };
+  }
+  function mediaSorted(a) {
+    return a.media.slice().sort(function (x, y) { return (x.date + " " + x.time) < (y.date + " " + y.time) ? -1 : 1; });
+  }
+  function toggleMedia(a, id) { a.media.forEach(function (m) { if (m.id === id) m.done = !m.done; }); save(); renderMedia(); }
+  function shiftMonth(ym, n) { var p = ym.split("-"); var d = new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1)); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1); }
+  function ymLabel(ym) { var p = ym.split("-"); return MONTHS_LONG[+p[1] - 1] + " " + p[0]; }
+
+  function renderMedia() {
+    var a = A();
+    $("media-h").textContent = "Cinema & Media Appearances — " + a.name;
+    if (!a.mediaMonth) a.mediaMonth = todayIso().slice(0, 7);
+    var ym = a.mediaMonth;
+    var items = mediaSorted(a).filter(function (m) { return mediaFilter === "All" || m.category === mediaFilter; });
+    var doneN = a.media.filter(function (m) { return m.done; }).length;
+    $("media-counter").textContent = a.media.length ? doneN + " of " + a.media.length + " appearances done" : "No appearances yet";
+    if (!$("media-date").value) $("media-date").value = todayIso();
+
+    // filter pills
+    var fp = $("media-filters"); fp.textContent = "";
+    ["All"].concat(MEDIA_CATS).forEach(function (c) {
+      var on = mediaFilter === c;
+      var b = el("button", "pill" + (on ? " active" : ""), c); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.addEventListener("click", function () { mediaFilter = c; renderMedia(); });
+      fp.appendChild(b);
+    });
+
+    // month nav
+    $("media-month-label").textContent = ymLabel(ym);
+    $("media-prev").onclick = function () { a.mediaMonth = shiftMonth(ym, -1); save(); renderMedia(); };
+    $("media-next").onclick = function () { a.mediaMonth = shiftMonth(ym, 1); save(); renderMedia(); };
+
+    // calendar
+    var p = ym.split("-"), y = +p[0], mo = +p[1] - 1;
+    var lead = new Date(Date.UTC(y, mo, 1)).getUTCDay();
+    var dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    var total = Math.ceil((lead + dim) / 7) * 7;
+    var byDate = {};
+    items.forEach(function (m) { (byDate[m.date] = byDate[m.date] || []).push(m); });
+    var today = todayIso();
+    var root = $("media-cal"); root.textContent = "";
+    var cal = el("div", "cal");
+    var dow = el("div", "cal-dow"); DAYS.forEach(function (d) { dow.appendChild(el("div", null, d)); }); cal.appendChild(dow);
+    var grid = el("div", "cal-grid");
+    var monthCount = 0;
+    for (var i = 0; i < total; i++) {
+      var d = new Date(Date.UTC(y, mo, 1 - lead + i)), key = iso(d), out = d.getUTCMonth() !== mo;
+      var evs = out ? [] : (byDate[key] || []);
+      monthCount += evs.length;
+      var cell = el("div", "cal-cell mcell" + (out ? " out" : "") + (key === today ? " today" : "") + (evs.length ? " has" : ""));
+      cell.appendChild(el("div", "cal-num", String(d.getUTCDate())));
+      evs.forEach(function (m) {
+        var b = el("button", "mev " + MEDIA_CLASS[m.category] + (m.done ? " done" : ""), (m.done ? "✓ " : "") + m.title);
+        b.type = "button"; b.setAttribute("aria-pressed", m.done ? "true" : "false"); b.setAttribute("data-mid", m.id);
+        b.title = m.category + (m.time ? " · " + m.time : "") + " — " + (m.done ? "Done. Click to undo." : "Click to mark done.");
+        b.addEventListener("click", function () { toggleMedia(a, m.id); });
+        cell.appendChild(b);
+        cell.appendChild(el("span", "mdot " + MEDIA_CLASS[m.category] + (m.done ? " done" : "")));
+      });
+      grid.appendChild(cell);
+    }
+    cal.appendChild(grid); root.appendChild(cal);
+    var lg = $("media-legend"); lg.textContent = "";
+    MEDIA_CATS.forEach(function (c) { var s = el("span", "legend-item"); var sw = el("span", "legend-swatch " + MEDIA_CLASS[c]); s.appendChild(sw); s.appendChild(document.createTextNode(c)); lg.appendChild(s); });
+
+    // list
+    var list = $("media-list"); list.textContent = "";
+    if (!a.media.length) {
+      list.appendChild(el("li", "empty-state", "No appearances scheduled yet for " + a.name + ". Use the form above to schedule a movie, interview show, YouTube interview or radio interview."));
+      return;
+    }
+    if (!items.length) { list.appendChild(el("li", "empty-state", "No " + mediaFilter + " appearances for this filter.")); return; }
+    items.forEach(function (m) {
+      var li = el("li", "media-row" + (m.done ? " done" : ""));
+      var lab = el("label", "media-check");
+      var cb = el("input"); cb.type = "checkbox"; cb.checked = m.done; cb.setAttribute("data-mid", m.id);
+      cb.setAttribute("aria-label", "Mark " + m.title + " done");
+      cb.addEventListener("change", function () { toggleMedia(a, m.id); });
+      lab.appendChild(cb); li.appendChild(lab);
+      var info = el("div", "media-info");
+      var t = el("div", "media-title"); t.appendChild(el("strong", null, (m.done ? "✓ " : "") + m.title));
+      t.appendChild(el("span", "cat-badge " + MEDIA_CLASS[m.category], m.category));
+      info.appendChild(t);
+      info.appendChild(el("div", "media-meta", short(m.date) + ", " + m.date.slice(0, 4) + (m.time ? " · " + m.time : "")));
+      li.appendChild(info);
+      var links = el("div", "media-links");
+      var u = safeUrl(m.url);
+      if (u) { var o = el("a", "open-link", "Open ↗"); o.href = u; o.target = "_blank"; o.rel = "noopener"; links.appendChild(o); }
+      var del = el("button", "sale-del", "×"); del.type = "button"; del.setAttribute("aria-label", "Delete appearance " + m.title); del.title = "Delete this appearance";
+      del.addEventListener("click", function () { a.media = a.media.filter(function (x) { return x.id !== m.id; }); save(); renderMedia(); });
+      links.appendChild(del);
+      li.appendChild(links);
+      list.appendChild(li);
+    });
+  }
+  $("media-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var a = A(), msg = $("media-msg");
+    var title = $("media-title").value.replace(/\s+/g, " ").trim();
+    var date = $("media-date").value;
+    if (!title) { msg.textContent = "Enter a show or project title."; $("media-title").focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { msg.textContent = "Pick a date."; $("media-date").focus(); return; }
+    var url = $("media-url").value.trim();
+    if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url) && /^[^\s/]+\.[^\s/]+/.test(url)) url = "https://" + url;
+    if (url && !safeUrl(url)) { msg.textContent = "The outlet link must be a valid https:// URL."; $("media-url").focus(); return; }
+    a.media.push({ id: newId("m"), title: title, category: $("media-cat").value, date: date, time: $("media-time").value.replace(/\s+/g, " ").trim(), url: url, done: false });
+    a.mediaMonth = date.slice(0, 7);
+    save();
+    $("media-title").value = ""; $("media-time").value = ""; $("media-url").value = "";
+    renderMedia();
+    $("media-msg").textContent = "Appearance scheduled.";
+  });
+
+  // ---------- Live Shows & Ticketing (per artist) ----------
+  var SHOW_SIZES = ["Local Venue", "Large Venue"];
+  function normalizeShow(x) {
+    if (!isObj(x) || typeof x.venue !== "string" || !x.venue.trim()) return null;
+    if (typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null;
+    var aud = Number(x.audience);
+    return { id: typeof x.id === "string" && x.id ? x.id : newId("sh"), venue: x.venue.slice(0, 120),
+      size: ["Local Venue", "Large Venue"].indexOf(x.size) > -1 ? x.size : "Local Venue", city: typeof x.city === "string" ? x.city.slice(0, 80) : "",
+      date: x.date, audience: isFinite(aud) && aud >= 0 ? Math.round(aud) : 0, url: typeof x.url === "string" ? x.url : "", done: !!x.done };
+  }
+  function renderShows() {
+    var a = A();
+    $("shows-h").textContent = "Live Shows & Ticketing — " + a.name;
+    if (!$("show-date").value) $("show-date").value = todayIso();
+    var shows = a.shows.slice().sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : 0; });
+    var local = 0, large = 0, aud = 0, done = 0;
+    shows.forEach(function (s) { if (s.size === "Large Venue") large++; else local++; aud += s.audience; if (s.done) done++; });
+    var k = $("show-kpis"); k.textContent = "";
+    [["Scheduled Shows", String(shows.length), shows.length ? done + " done" : "none yet"], ["Local Venues", String(local), "small-format"], ["Large Venues", String(large), "large-format"], ["Expected Audience", aud.toLocaleString("en-US"), "total across shows"]].forEach(function (r) {
+      var c = el("div", "kpi-mini"); c.appendChild(el("span", "kpi-mini-label", r[0])); c.appendChild(el("strong", "kpi-mini-val", r[1])); c.appendChild(el("span", "kpi-mini-note", r[2])); k.appendChild(c);
+    });
+    var list = $("show-list"); list.textContent = "";
+    if (!shows.length) { list.appendChild(el("li", "empty-state", "No shows added yet for " + a.name + ". Add a venue above to start tracking local and large shows.")); return; }
+    shows.forEach(function (s) {
+      var li = el("li", "media-row show-row" + (s.done ? " done" : ""));
+      var lab = el("label", "media-check");
+      var cb = el("input"); cb.type = "checkbox"; cb.checked = s.done; cb.setAttribute("data-sid", s.id);
+      cb.setAttribute("aria-label", "Mark show at " + s.venue + " done");
+      cb.addEventListener("change", function () { a.shows.forEach(function (x) { if (x.id === s.id) x.done = !x.done; }); save(); renderShows(); });
+      lab.appendChild(cb); li.appendChild(lab);
+      var info = el("div", "media-info");
+      var t = el("div", "media-title"); t.appendChild(el("strong", null, (s.done ? "✓ " : "") + s.venue));
+      t.appendChild(el("span", "size-badge " + (s.size === "Large Venue" ? "sz-large" : "sz-local"), s.size === "Large Venue" ? "Large" : "Local"));
+      info.appendChild(t);
+      info.appendChild(el("div", "media-meta", short(s.date) + ", " + s.date.slice(0, 4) + (s.city ? " · " + s.city : "") + " · Expected audience: " + s.audience.toLocaleString("en-US")));
+      li.appendChild(info);
+      var links = el("div", "media-links");
+      var u = safeUrl(s.url);
+      if (u) { var o = el("a", "open-link", "Tickets ↗"); o.href = u; o.target = "_blank"; o.rel = "noopener"; links.appendChild(o); }
+      var del = el("button", "sale-del", "×"); del.type = "button"; del.setAttribute("aria-label", "Delete show at " + s.venue); del.title = "Delete this show";
+      del.addEventListener("click", function () { a.shows = a.shows.filter(function (x) { return x.id !== s.id; }); save(); renderShows(); });
+      links.appendChild(del);
+      li.appendChild(links);
+      list.appendChild(li);
+    });
+  }
+  $("show-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var a = A(), msg = $("show-msg");
+    var venue = $("show-venue").value.replace(/\s+/g, " ").trim();
+    var date = $("show-date").value;
+    var audRaw = $("show-audience").value, aud = Number(audRaw);
+    if (!venue) { msg.textContent = "Enter a venue name."; $("show-venue").focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { msg.textContent = "Pick a show date."; $("show-date").focus(); return; }
+    if (audRaw !== "" && (!isFinite(aud) || aud < 0 || Math.floor(aud) !== aud)) { msg.textContent = "Expected audience must be a whole number."; $("show-audience").focus(); return; }
+    var url = $("show-url").value.trim();
+    if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url) && /^[^\s/]+\.[^\s/]+/.test(url)) url = "https://" + url;
+    if (url && !safeUrl(url)) { msg.textContent = "The ticket link must be a valid https:// URL."; $("show-url").focus(); return; }
+    a.shows.push({ id: newId("sh"), venue: venue, size: $("show-size").value === "Large Venue" ? "Large Venue" : "Local Venue", city: $("show-city").value.replace(/\s+/g, " ").trim(), date: date, audience: audRaw === "" ? 0 : aud, url: url, done: false });
+    save();
+    $("show-venue").value = ""; $("show-city").value = ""; $("show-audience").value = ""; $("show-url").value = "";
+    renderShows();
+    $("show-msg").textContent = "Show added.";
+  });
 
   // ---------- render everything for the active artist ----------
   function renderAll() {
     renderArtistBar(); renderSetup(); renderKpis(); renderCalendar(); renderSchedule();
-    renderChecklist(); renderProducts(); renderRegHub();
+    renderChecklist(); renderProducts(); renderMedia(); renderShows(); renderRegHub();
   }
 
   renderAll();
