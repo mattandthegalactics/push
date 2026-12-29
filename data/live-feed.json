@@ -1,14 +1,14 @@
 {
-  "updated": "2026-12-22",
+  "updated": "2026-12-29",
   "billboard": {
     "chart": "Billboard Hot 100",
-    "week": "Week of December 26, 2026",
+    "week": "Week of January 2, 2027",
     "url": "https://www.billboard.com/charts/hot-100/",
     "top5": [
       { "rank": 1, "title": "All I Want For Christmas Is You", "artist": "Mariah Carey" },
-      { "rank": 2, "title": "Jingle Bell Rock", "artist": "Bobby Helms" },
-      { "rank": 3, "title": "Last Christmas", "artist": "Wham!" },
-      { "rank": 4, "title": "Rockin' Around The Christmas Tree", "artist": "Brenda Lee" },
+      { "rank": 2, "title": "Last Christmas", "artist": "Wham!" },
+      { "rank": 3, "title": "Rockin' Around The Christmas Tree", "artist": "Brenda Lee" },
+      { "rank": 4, "title": "Jingle Bell Rock", "artist": "Bobby Helms" },
       { "rank": 5, "title": "Santa Tell Me", "artist": "Ariana Grande" }
     ]
   },
